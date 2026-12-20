@@ -1,16 +1,53 @@
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
+from pwdlib import PasswordHash
+
+import os
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from dotenv import load_dotenv
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+load_dotenv()
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY is missing from .env")
+
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+security = HTTPBearer()
 
 from app.database import engine, Base, get_db
-from app.models import ItemRecord
-
+from app.models import ItemRecord, User
 app = FastAPI()
+password_hash = PasswordHash.recommended()
 
 # Create tables if they do not already exist
 Base.metadata.create_all(bind=engine)
+
+def create_access_token(user_id: int):
+    expire = datetime.now(timezone.utc) + timedelta(
+        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+    )
+
+    payload = {
+        "sub": str(user_id),
+        "exp": expire
+    }
+
+    token = jwt.encode(
+        payload,
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
+
+    return token
 
 
 # Validate incoming item data
@@ -19,6 +56,13 @@ class ItemCreate(BaseModel):
     category: str
     type: str
     location: str
+class UserCreate(BaseModel):
+    full_name: str
+    email: str
+    password: str
+class UserLogin(BaseModel):
+    email: str
+    password: str
 
 
 @app.get("/")
@@ -45,51 +89,8 @@ def get_items(db: Session = Depends(get_db)):
 
 
 
-from fastapi import FastAPI, Depends
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-from fastapi import HTTPException
 
-from app.database import engine, Base, get_db
-from app.models import ItemRecord
-
-app = FastAPI()
-
-# Create tables if they do not already exist
-Base.metadata.create_all(bind=engine)
-
-
-# Validate incoming item data
-class ItemCreate(BaseModel):
-    name: str
-    category: str
-    type: str
-    location: str
-
-
-@app.get("/")
-def home():
-    return {"message": "Welcome to FindYourThings!"}
-
-
-# Retrieve items from MySQL
-@app.get("/items")
-def get_items(db: Session = Depends(get_db)):
-
-    items = db.query(ItemRecord).all()
-
-    return [
-        {
-            "id": item.id,
-            "name": item.name,
-            "category": item.category,
-            "type": item.type,
-            "location": item.location
-        }
-        for item in items
-    ]
-
-
+    
 
 # Save a new item in MySQL
 @app.post("/items")
@@ -164,4 +165,123 @@ def delete_item(
     return {
         "message": "Item deleted successfully!",
         "id": item_id
+    }
+@app.post("/register")
+def register_user(user: UserCreate, db: Session = Depends(get_db)):
+
+    # Check whether email already exists
+    existing_user = db.query(User).filter(
+        User.email == user.email
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered"
+        )
+
+    # Hash the password
+    hashed_password = password_hash.hash(user.password)
+
+    # Create new user
+    new_user = User(
+        full_name=user.full_name,
+        email=user.email,
+        hashed_password=hashed_password
+    )
+
+    db.add(new_user)
+
+    try:
+        db.commit()
+        db.refresh(new_user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered"
+        )
+
+    return {
+        "message": "User registered successfully!",
+        "user_id": new_user.id,
+        "full_name": new_user.full_name,
+        "email": new_user.email
+    }
+@app.post("/login")
+def login_user(user: UserLogin, db: Session = Depends(get_db)):
+
+    # Find user by email
+    existing_user = db.query(User).filter(
+        User.email == user.email
+    ).first()
+
+    # Check whether user exists
+    if existing_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    # Verify password
+    if not password_hash.verify(
+        user.password,
+        existing_user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+    access_token = create_access_token(existing_user.id)
+
+    return {
+    "access_token": access_token,
+    "token_type": "bearer",
+    "user_id": existing_user.id,
+    "full_name": existing_user.full_name
+    }
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+):
+    token = credentials.credentials
+
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    current_user = db.query(User).filter(
+        User.id == user_id
+    ).first()
+
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User not found"
+        )
+
+    return current_user
+
+
+@app.get("/profile")
+def get_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return {
+        "message": "You are authenticated!",
+        "user_id": current_user.id,
+        "full_name": current_user.full_name,
+        "email": current_user.email
     }
