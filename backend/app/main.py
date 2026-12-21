@@ -49,6 +49,51 @@ def create_access_token(user_id: int):
 
     return token
 
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+):
+    token = credentials.credentials
+
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    current_user = db.query(User).filter(
+        User.id == user_id
+    ).first()
+
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User not found"
+        )
+
+    return current_user
+
+
+@app.get("/profile")
+def get_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return {
+        "message": "You are authenticated!",
+        "user_id": current_user.id,
+        "full_name": current_user.full_name,
+        "email": current_user.email
+    }
+
 
 # Validate incoming item data
 class ItemCreate(BaseModel):
@@ -89,17 +134,44 @@ def get_items(db: Session = Depends(get_db)):
 
 
 
+@app.get("/my-items")
+def get_my_items(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    items = db.query(ItemRecord).filter(
+        ItemRecord.owner_id == current_user.id
+    ).all()
+
+    return [
+        {
+            "id": item.id,
+            "name": item.name,
+            "category": item.category,
+            "type": item.type,
+            "location": item.location,
+            "owner_id": item.owner_id
+        }
+        for item in items
+    ]
+
 
     
 
 # Save a new item in MySQL
+
 @app.post("/items")
-def create_item(item: ItemCreate, db: Session = Depends(get_db)):
+def create_item(
+    item: ItemCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
     new_item = ItemRecord(
         name=item.name,
         category=item.category,
         type=item.type,
-        location=item.location
+        location=item.location,
+        owner_id=current_user.id
     )
 
     db.add(new_item)
@@ -113,24 +185,32 @@ def create_item(item: ItemCreate, db: Session = Depends(get_db)):
             "name": new_item.name,
             "category": new_item.category,
             "type": new_item.type,
-            "location": new_item.location
+            "location": new_item.location,
+            "owner_id": new_item.owner_id
         }
     }
 
 
+
 # Update an existing item
+
 @app.put("/items/{item_id}")
 def update_item(
     item_id: int,
     item: ItemCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     existing_item = db.query(ItemRecord).filter(
-        ItemRecord.id == item_id
+        ItemRecord.id == item_id,
+        ItemRecord.owner_id == current_user.id
     ).first()
 
     if existing_item is None:
-        raise HTTPException(status_code=404, detail="Item not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found or you are not authorized to update it"
+        )
 
     existing_item.name = item.name
     existing_item.category = item.category
@@ -142,22 +222,27 @@ def update_item(
 
     return {
         "message": "Item updated successfully!",
-        "id": existing_item.id
+        "id": existing_item.id,
+        "owner_id": existing_item.owner_id
     }
 
 
-# Delete an existing item
 @app.delete("/items/{item_id}")
 def delete_item(
     item_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     existing_item = db.query(ItemRecord).filter(
-        ItemRecord.id == item_id
+        ItemRecord.id == item_id,
+        ItemRecord.owner_id == current_user.id
     ).first()
 
     if existing_item is None:
-        raise HTTPException(status_code=404, detail="Item not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found or you are not authorized to delete it"
+        )
 
     db.delete(existing_item)
     db.commit()
@@ -166,6 +251,8 @@ def delete_item(
         "message": "Item deleted successfully!",
         "id": item_id
     }
+
+
 @app.post("/register")
 def register_user(user: UserCreate, db: Session = Depends(get_db)):
 
@@ -241,47 +328,3 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
     "full_name": existing_user.full_name
     }
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: Session = Depends(get_db)
-):
-    token = credentials.credentials
-
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
-        user_id = int(payload["sub"])
-
-    except (jwt.InvalidTokenError, KeyError, ValueError):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token"
-        )
-
-    current_user = db.query(User).filter(
-        User.id == user_id
-    ).first()
-
-    if current_user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="User not found"
-        )
-
-    return current_user
-
-
-@app.get("/profile")
-def get_profile(
-    current_user: User = Depends(get_current_user)
-):
-    return {
-        "message": "You are authenticated!",
-        "user_id": current_user.id,
-        "full_name": current_user.full_name,
-        "email": current_user.email
-    }

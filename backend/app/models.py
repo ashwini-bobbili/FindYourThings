@@ -1,5 +1,7 @@
 
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy.orm import relationship
+
 from app.database import Base
 
 
@@ -12,6 +14,11 @@ class ItemRecord(Base):
     type = Column(String(20), nullable=False)
     location = Column(String(150), nullable=False)
 
+    # Foreign key connecting item to its owner
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+
+    # Relationship with User model
+    owner = relationship("User", back_populates="items")
 
 
 class User(Base):
@@ -21,3 +28,7 @@ class User(Base):
     full_name = Column(String(100), nullable=False)
     email = Column(String(150), unique=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
+
+    # One user can own multiple items
+    items = relationship("ItemRecord", back_populates="owner")
+
