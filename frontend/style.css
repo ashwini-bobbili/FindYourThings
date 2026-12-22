@@ -1,0 +1,136 @@
+
+/* Remove default browser spacing */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Overall page */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f7fb;
+    color: #222;
+}
+
+/* Navigation bar */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 60px;
+    background-color: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Website name */
+header h2 {
+    color: #2563eb;
+    font-size: 25px;
+}
+
+/* Navigation links */
+nav {
+    display: flex;
+    gap: 30px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #333;
+    font-size: 16px;
+}
+
+nav a:hover {
+    color: #2563eb;
+}
+
+/* Main welcome section */
+.hero {
+    text-align: center;
+    padding: 120px 20px;
+}
+
+/* Main heading */
+.hero h1 {
+    font-size: 45px;
+    color: #1e293b;
+    margin-bottom: 20px;
+}
+
+/* Description */
+.hero p {
+    font-size: 18px;
+    color: #64748b;
+    line-height: 1.6;
+    margin-bottom: 35px;
+}
+
+/* Buttons container */
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+/* Buttons */
+button {
+    padding: 14px 25px;
+    border: none;
+    border-radius: 8px;
+    background-color: #2563eb;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Button hover */
+button:hover {
+    background-color: #1d4ed8;
+}
+
+
+/* Login and Register pages */
+
+.auth-container {
+    width: 380px;
+    max-width: calc(100% - 32px);
+    margin: 80px auto;
+    padding: 35px;
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+
+.auth-container h1 {
+    margin-bottom: 10px;
+    color: #1e293b;
+}
+
+.auth-container p {
+    margin-bottom: 20px;
+    color: #64748b;
+}
+
+.auth-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-container input {
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+.auth-container button {
+    width: 100%;
+}
+
+.auth-container a {
+    color: #2563eb;
+    text-decoration: none;
+}
