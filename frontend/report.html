@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,13 +35,9 @@
                 </select>
 
                 <label for="itemName">Item Name</label>
-                <input
-                    type="text"
-                    id="itemName"
-                    placeholder="Example: Blue Water Bottle"
-                    maxlength="100"
-                    required
-                >
+                <input type="text" id="itemName"
+                       placeholder="Example: Blue Water Bottle"
+                       maxlength="100" required>
 
                 <label for="itemCategory">Category</label>
                 <select id="itemCategory" required>
@@ -56,20 +51,14 @@
                 </select>
 
                 <label for="itemLocation">Location</label>
-                <input
-                    type="text"
-                    id="itemLocation"
-                    placeholder="Example: College Library"
-                    maxlength="150"
-                    required
-                >
+                <input type="text" id="itemLocation"
+                       placeholder="Example: College Library"
+                       maxlength="150" required>
 
                 <label for="itemDescription">Description (Optional)</label>
-                <textarea
-                    id="itemDescription"
-                    placeholder="Describe the item..."
-                    rows="4"
-                ></textarea>
+                <textarea id="itemDescription"
+                          placeholder="Describe the item..."
+                          rows="4"></textarea>
 
                 <label for="reportDate">Date (Optional)</label>
                 <input type="date" id="reportDate">
@@ -78,11 +67,19 @@
                 <input type="time" id="reportTime">
 
                 <label for="itemPhoto">Upload Photo (Optional)</label>
-                <input
-                    type="file"
-                    id="itemPhoto"
-                    accept="image/*"
-                >
+                <input type="file" id="itemPhoto" accept="image/jpeg,image/png,image/webp">
+
+                <div id="currentPhotoContainer" hidden>
+                    <p>Current photo:</p>
+                    <img id="currentPhotoPreview"
+                         alt="Current item photo"
+                         class="item-photo">
+
+                    <label>
+                        <input type="checkbox" id="removePhoto">
+                        Remove current photo
+                    </label>
+                </div>
 
                 <button type="submit" id="submitReportButton">
                     Submit Report

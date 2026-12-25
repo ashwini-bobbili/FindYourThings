@@ -607,6 +607,9 @@ categoryButtons.forEach(button => {
 // ==================================
 // REPORT LOST / FOUND ITEM
 // ==================================
+// ==================================
+// CREATE AND EDIT REPORTS
+// ==================================
 
 const reportForm = document.getElementById("reportForm");
 
@@ -616,39 +619,148 @@ if (reportForm) {
 
     if (!token) {
         window.location.href = "login.html";
+    } else {
+        initializeReportForm(token);
     }
+}
+
+async function initializeReportForm(token) {
 
     const params = new URLSearchParams(window.location.search);
+
+    const editId = params.get("edit");
     const requestedType = params.get("type");
 
     const itemType = document.getElementById("itemType");
     const reportHeading = document.getElementById("reportHeading");
+    const submitButton = document.getElementById("submitReportButton");
+    const message = document.getElementById("reportMessage");
+
+    const photoInput = document.getElementById("itemPhoto");
+    const photoContainer = document.getElementById("currentPhotoContainer");
+    const photoPreview = document.getElementById("currentPhotoPreview");
+    const removePhotoCheckbox = document.getElementById("removePhoto");
+
+    let existingStatus = "Active";
 
     if (requestedType === "Lost" || requestedType === "Found") {
         itemType.value = requestedType;
     }
 
     function updateReportHeading() {
-        reportHeading.textContent = `Report ${itemType.value} Item`;
+        reportHeading.textContent = editId
+            ? "Edit Your Report"
+            : `Report ${itemType.value} Item`;
     }
-
-    updateReportHeading();
 
     itemType.addEventListener("change", updateReportHeading);
 
+    // Load existing report when editing
+    if (editId) {
+
+        reportHeading.textContent = "Loading Report...";
+        submitButton.disabled = true;
+
+        try {
+
+            const response = await fetch(`${API_URL}/items/${editId}`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            const item = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    item.detail || "Could not load this report."
+                );
+            }
+
+            // The backend must enforce ownership on PUT.
+            // This check also prevents editing another student's report
+            // through this form.
+            const profileResponse = await fetch(`${API_URL}/profile`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            if (!profileResponse.ok) {
+                throw new Error("Please log in again.");
+            }
+
+            const profile = await profileResponse.json();
+
+            if (Number(item.owner_id) !== Number(profile.id)) {
+                throw new Error("You can only edit your own reports.");
+            }
+
+            document.getElementById("itemName").value = item.name || "";
+            document.getElementById("itemCategory").value = item.category || "";
+            itemType.value = item.type || "Lost";
+            document.getElementById("itemLocation").value = item.location || "";
+            document.getElementById("itemDescription").value =
+                item.description || "";
+
+            document.getElementById("reportDate").value =
+                item.report_date ? item.report_date.slice(0, 10) : "";
+
+            document.getElementById("reportTime").value =
+                item.report_time ? item.report_time.slice(0, 5) : "";
+
+            existingStatus = item.status || "Active";
+
+            if (item.photo_url) {
+                photoPreview.src = `${API_URL}${item.photo_url}`;
+                photoContainer.hidden = false;
+            }
+
+            updateReportHeading();
+
+            submitButton.textContent = "Update Report";
+            submitButton.disabled = false;
+
+        } catch (error) {
+
+            console.error("Loading report error:", error);
+
+            message.textContent = error.message;
+            message.style.color = "red";
+
+            reportHeading.textContent = "Edit Your Report";
+            submitButton.disabled = true;
+            return;
+        }
+
+    } else {
+        updateReportHeading();
+    }
+
+    // Show a preview if the student selects a replacement photo
+    photoInput.addEventListener("change", function() {
+
+        if (photoInput.files.length > 0) {
+            photoPreview.src = URL.createObjectURL(photoInput.files[0]);
+            photoContainer.hidden = false;
+            removePhotoCheckbox.checked = false;
+        }
+    });
+
+    removePhotoCheckbox.addEventListener("change", function() {
+        if (removePhotoCheckbox.checked) {
+            photoInput.value = "";
+            photoPreview.style.display = "none";
+        } else {
+            photoPreview.style.display = "block";
+        }
+    });
+
+    // Submit either a new report or an update
     reportForm.addEventListener("submit", async function(event) {
 
         event.preventDefault();
 
-        const message = document.getElementById("reportMessage");
-        const submitButton = document.getElementById("submitReportButton");
-
-        if (!token) {
-            window.location.href = "login.html";
-            return;
-        }
-
-        // Create FormData instead of JSON
         const formData = new FormData();
 
         formData.append(
@@ -661,10 +773,7 @@ if (reportForm) {
             document.getElementById("itemCategory").value
         );
 
-        formData.append(
-            "type",
-            itemType.value
-        );
+        formData.append("type", itemType.value);
 
         formData.append(
             "location",
@@ -676,42 +785,45 @@ if (reportForm) {
             document.getElementById("itemDescription").value.trim()
         );
 
-        // Append date only when selected
         const reportDate = document.getElementById("reportDate").value;
+        const reportTime = document.getElementById("reportTime").value;
 
         if (reportDate) {
             formData.append("report_date", reportDate);
         }
 
-        // Append time only when selected
-        const reportTime = document.getElementById("reportTime").value;
-
         if (reportTime) {
             formData.append("report_time", reportTime);
         }
-
-        // Append photo only when selected
-        const photoInput = document.getElementById("itemPhoto");
 
         if (photoInput.files.length > 0) {
             formData.append("photo", photoInput.files[0]);
         }
 
+        if (editId) {
+            formData.append("status", existingStatus);
+
+            formData.append(
+                "remove_photo",
+                removePhotoCheckbox.checked && photoInput.files.length === 0
+            );
+        }
+
         submitButton.disabled = true;
-        submitButton.textContent = "Submitting...";
+        submitButton.textContent = editId ? "Updating..." : "Submitting...";
         message.textContent = "";
 
         try {
 
-            const response = await fetch(`${API_URL}/items`, {
-                method: "POST",
+            const url = editId
+                ? `${API_URL}/items/${editId}`
+                : `${API_URL}/items`;
 
+            const response = await fetch(url, {
+                method: editId ? "PUT" : "POST",
                 headers: {
                     "Authorization": `Bearer ${token}`
                 },
-
-                // Do not manually set Content-Type.
-                // Browser automatically sets the multipart boundary.
                 body: formData
             });
 
@@ -719,7 +831,7 @@ if (reportForm) {
 
             if (!response.ok) {
 
-                let errorMessage = "Unable to submit report.";
+                let errorMessage = "Unable to save report.";
 
                 if (Array.isArray(data.detail)) {
                     errorMessage = data.detail
@@ -733,15 +845,11 @@ if (reportForm) {
                 throw new Error(errorMessage);
             }
 
-            message.textContent = "Report submitted successfully!";
+            message.textContent = editId
+                ? "Report updated successfully!"
+                : "Report submitted successfully!";
+
             message.style.color = "green";
-
-            reportForm.reset();
-
-            itemType.value =
-                requestedType === "Found" ? "Found" : "Lost";
-
-            updateReportHeading();
 
             setTimeout(() => {
                 window.location.href = "dashboard.html";
@@ -749,17 +857,17 @@ if (reportForm) {
 
         } catch (error) {
 
-            console.error("Report submission error:", error);
+            console.error("Report save error:", error);
 
-            message.textContent = error.message ||
-                "Something went wrong. Please try again.";
-
+            message.textContent = error.message;
             message.style.color = "red";
 
         } finally {
 
             submitButton.disabled = false;
-            submitButton.textContent = "Submit Report";
+            submitButton.textContent = editId
+                ? "Update Report"
+                : "Submit Report";
         }
     });
 }

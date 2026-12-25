@@ -33,7 +33,7 @@ from sqlalchemy.exc import IntegrityError
 from pwdlib import PasswordHash
 
 from app.database import engine, Base, get_db
-from app.models import ItemRecord, User
+from app.models import ItemRecord, User, ContactRequest
 
 
 # ==========================================
@@ -75,14 +75,14 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-# Create tables if they do not already exist
+# Create tables if they do not already exist.
+# Existing tables are NOT automatically altered.
 Base.metadata.create_all(bind=engine)
 
 
 # ==========================================
 # EMAIL OTP FUNCTION
 # ==========================================
-
 
 async def send_otp_email(receiver_email: str, otp: str):
 
@@ -94,23 +94,21 @@ async def send_otp_email(receiver_email: str, otp: str):
     )
     message["To"] = receiver_email
 
-    # Plain-text fallback
     message.set_content(f"""
-        Hello!
+Hello!
 
-        Welcome to FindYourThings.
+Welcome to FindYourThings.
 
-        Your email verification OTP is: {otp}
+Your email verification OTP is: {otp}
 
-        This OTP is valid for 5 minutes.
+This OTP is valid for 5 minutes.
 
-        Do not share this code with anyone.
+Do not share this code with anyone.
 
-        Thank you,
-        FindYourThings Team
-        """)
+Thank you,
+FindYourThings Team
+""")
 
-    # Professional HTML email
     html_content = f"""
     <!DOCTYPE html>
     <html>
@@ -234,6 +232,7 @@ async def send_otp_email(receiver_email: str, otp: str):
         password=EMAIL_APP_PASSWORD.replace(" ", "")
     )
 
+
 # ==========================================
 # PYDANTIC MODELS
 # ==========================================
@@ -256,6 +255,17 @@ class VerifyOTP(BaseModel):
 
 class ResendOTP(BaseModel):
     email: EmailStr
+
+
+class ContactRequestCreate(BaseModel):
+    item_id: int
+    message: str
+
+
+class ContactRequestRespond(BaseModel):
+    status: str
+    share_email: bool = False
+    share_phone: bool = False
 
 
 # ==========================================
@@ -455,6 +465,52 @@ def item_response(item: ItemRecord):
 
 
 # ==========================================
+# CONTACT REQUEST RESPONSE HELPER
+# ==========================================
+
+def contact_request_response(
+    request: ContactRequest,
+    current_user: User
+):
+
+    result = {
+        "id": request.id,
+        "item_id": request.item_id,
+        "item_name": request.item.name,
+        "requester_id": request.requester_id,
+        "requester_name": request.requester.full_name,
+        "owner_id": request.owner_id,
+        "owner_name": request.owner.full_name,
+        "message": request.message,
+        "status": request.status,
+        "share_email": request.share_email,
+        "share_phone": request.share_phone,
+        "created_at": (
+            request.created_at.isoformat()
+            if request.created_at else None
+        )
+    }
+
+    # Only the requester sees the owner's approved contact details.
+    if (
+        current_user.id == request.requester_id
+        and request.status == "Accepted"
+    ):
+
+        shared_contact = {}
+
+        if request.share_email:
+            shared_contact["email"] = request.owner.email
+
+        if request.share_phone:
+            shared_contact["phone_number"] = request.owner.phone_number
+
+        result["shared_contact"] = shared_contact
+
+    return result
+
+
+# ==========================================
 # HOME AND PROFILE
 # ==========================================
 
@@ -472,7 +528,7 @@ def get_profile(
 ):
 
     return {
-        "message": "You are authenticated!",
+        "id": current_user.id,
         "user_id": current_user.id,
         "full_name": current_user.full_name,
         "email": current_user.email
@@ -721,6 +777,197 @@ def delete_item(
     return {
         "message": "Item deleted successfully!",
         "id": item_id
+    }
+
+
+# ==========================================
+# SEND CONTACT REQUEST
+# ==========================================
+
+@app.post("/contact-requests")
+def create_contact_request(
+    data: ContactRequestCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    message = data.message.strip()
+
+    if not message:
+        raise HTTPException(
+            status_code=400,
+            detail="Request message cannot be empty"
+        )
+
+    if len(message) > 1000:
+        raise HTTPException(
+            status_code=400,
+            detail="Message cannot exceed 1000 characters"
+        )
+
+    item = db.query(ItemRecord).filter(
+        ItemRecord.id == data.item_id
+    ).first()
+
+    if item is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item.owner_id == current_user.id:
+        raise HTTPException(
+            status_code=400,
+            detail="You cannot request contact for your own item"
+        )
+
+    if item.status != "Active":
+        raise HTTPException(
+            status_code=400,
+            detail="This report is no longer active"
+        )
+
+    existing_request = db.query(ContactRequest).filter(
+        ContactRequest.item_id == item.id,
+        ContactRequest.requester_id == current_user.id,
+        ContactRequest.status == "Pending"
+    ).first()
+
+    if existing_request:
+        raise HTTPException(
+            status_code=409,
+            detail="You already have a pending request for this item"
+        )
+
+    new_request = ContactRequest(
+        item_id=item.id,
+        requester_id=current_user.id,
+        owner_id=item.owner_id,
+        message=message,
+        status="Pending",
+        share_email=False,
+        share_phone=False
+    )
+
+    db.add(new_request)
+    db.commit()
+    db.refresh(new_request)
+
+    return {
+        "message": "Contact request sent successfully!",
+        "request": contact_request_response(
+            new_request,
+            current_user
+        )
+    }
+
+
+# ==========================================
+# VIEW SENT CONTACT REQUESTS
+# ==========================================
+
+@app.get("/contact-requests/sent")
+def get_sent_requests(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    requests = db.query(ContactRequest).filter(
+        ContactRequest.requester_id == current_user.id
+    ).order_by(
+        ContactRequest.id.desc()
+    ).all()
+
+    return [
+        contact_request_response(request, current_user)
+        for request in requests
+    ]
+
+
+# ==========================================
+# VIEW RECEIVED CONTACT REQUESTS
+# ==========================================
+
+@app.get("/contact-requests/received")
+def get_received_requests(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    requests = db.query(ContactRequest).filter(
+        ContactRequest.owner_id == current_user.id
+    ).order_by(
+        ContactRequest.id.desc()
+    ).all()
+
+    return [
+        contact_request_response(request, current_user)
+        for request in requests
+    ]
+
+
+# ==========================================
+# ACCEPT OR DECLINE CONTACT REQUEST
+# ==========================================
+
+@app.put("/contact-requests/{request_id}/respond")
+def respond_to_contact_request(
+    request_id: int,
+    data: ContactRequestRespond,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    contact_request = db.query(ContactRequest).filter(
+        ContactRequest.id == request_id,
+        ContactRequest.owner_id == current_user.id
+    ).first()
+
+    if contact_request is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Request not found or you are not authorized"
+        )
+
+    if contact_request.status != "Pending":
+        raise HTTPException(
+            status_code=400,
+            detail="This request has already been processed"
+        )
+
+    if data.status not in ["Accepted", "Declined"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be Accepted or Declined"
+        )
+
+    if data.status == "Declined":
+
+        contact_request.status = "Declined"
+        contact_request.share_email = False
+        contact_request.share_phone = False
+
+    else:
+
+        if data.share_phone and not current_user.phone_number:
+            raise HTTPException(
+                status_code=400,
+                detail="Please add your phone number before sharing it"
+            )
+
+        contact_request.status = "Accepted"
+        contact_request.share_email = data.share_email
+        contact_request.share_phone = data.share_phone
+
+    db.commit()
+    db.refresh(contact_request)
+
+    return {
+        "message": f"Contact request {data.status.lower()} successfully!",
+        "request": contact_request_response(
+            contact_request,
+            current_user
+        )
     }
 
 
