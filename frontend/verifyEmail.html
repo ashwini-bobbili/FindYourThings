@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email | FindYourThings</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #e8edff, #f5eaff);
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 440px;
+            padding: 40px 32px;
+            border-radius: 22px;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(50, 50, 100, 0.12);
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            color: #4f46e5;
+            margin-bottom: 30px;
+        }
+
+        .illustration {
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 22px;
+            background: #eef0ff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 43px;
+        }
+
+        h1 {
+            font-size: 27px;
+            color: #20213a;
+            margin-bottom: 12px;
+        }
+
+        .description {
+            color: #77798b;
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .email-box {
+            margin-bottom: 22px;
+            text-align: left;
+        }
+
+        .email-box label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            color: #45465b;
+            margin-bottom: 8px;
+        }
+
+        .email-box input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dfe1ed;
+            border-radius: 10px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .email-box input:focus {
+            border-color: #6258e8;
+        }
+
+        .otp-inputs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 25px 0;
+        }
+
+        .otp-inputs input {
+            width: 47px;
+            height: 55px;
+            border: 1px solid #d9dbea;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 23px;
+            font-weight: bold;
+            outline: none;
+        }
+
+        .otp-inputs input:focus {
+            border: 2px solid #6258e8;
+            background: #f8f7ff;
+        }
+
+        .verify-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 11px;
+            background: #6258e8;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .verify-btn:hover {
+            background: #4d43cf;
+        }
+
+        .verify-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .resend {
+            margin-top: 24px;
+            color: #77798b;
+            font-size: 14px;
+        }
+
+        .resend button {
+            background: none;
+            border: none;
+            color: #6258e8;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .resend button:disabled {
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #77798b;
+            font-size: 13px;
+            text-decoration: none;
+        }
+
+        @media (max-width: 380px) {
+            .container {
+                padding: 30px 18px;
+            }
+
+            .otp-inputs {
+                gap: 6px;
+            }
+
+            .otp-inputs input {
+                width: 41px;
+                height: 50px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="logo">FindYourThings</div>
+
+    <div class="illustration">✉️</div>
+
+    <h1>Verify Your Email</h1>
+
+    <p class="description">
+        We've sent a 6-digit verification code to your email.
+        Enter the code below to activate your account.
+    </p>
+
+    <div class="email-box">
+        <label for="email">Email Address</label>
+        <input type="email" id="email"
+               placeholder="Enter your registered email"
+               required>
+    </div>
+
+    <div class="otp-inputs">
+        <input type="text" maxlength="1" inputmode="numeric" aria-label="OTP digit 1">
+        <input type="text" maxlength="1" inputmode="numeric" aria-label="OTP digit 2">
+        <input type="text" maxlength="1" inputmode="numeric" aria-label="OTP digit 3">
+        <input type="text" maxlength="1" inputmode="numeric" aria-label="OTP digit 4">
+        <input type="text" maxlength="1" inputmode="numeric" aria-label="OTP digit 5">
+        <input type="text" maxlength="1" inputmode="numeric" aria-label="OTP digit 6">
+    </div>
+
+    <button class="verify-btn" id="verifyBtn" onclick="verifyOTP()">
+        Verify Email
+    </button>
+
+    <div class="message" id="message" aria-live="polite"></div>
+
+    <div class="resend">
+        Didn't receive the code?
+        <button id="resendBtn" onclick="resendOTP()" disabled>
+            Resend OTP (60s)
+        </button>
+    </div>
+
+    <a href="login.html" class="back-link">← Back to Login</a>
+
+</div>
+
+<script>
+    const API_URL = "http://127.0.0.1:8000";
+
+    const emailInput = document.getElementById("email");
+    const otpInputs = [...document.querySelectorAll(".otp-inputs input")];
+    const message = document.getElementById("message");
+    const verifyBtn = document.getElementById("verifyBtn");
+    const resendBtn = document.getElementById("resendBtn");
+
+    // Read email from the URL, if provided.
+    const params = new URLSearchParams(window.location.search);
+    emailInput.value = params.get("email") || "";
+
+    // Move automatically between OTP boxes.
+    otpInputs.forEach((input, index) => {
+        input.addEventListener("input", () => {
+            input.value = input.value.replace(/\D/g, "").slice(0, 1);
+
+            if (input.value && index < otpInputs.length - 1) {
+                otpInputs[index + 1].focus();
+            }
+        });
+
+        input.addEventListener("keydown", (event) => {
+            if (event.key === "Backspace" && !input.value && index > 0) {
+                otpInputs[index - 1].focus();
+            }
+        });
+
+        input.addEventListener("paste", (event) => {
+            event.preventDefault();
+            const digits = event.clipboardData
+                .getData("text")
+                .replace(/\D/g, "")
+                .slice(0, 6);
+
+            digits.split("").forEach((digit, i) => {
+                otpInputs[i].value = digit;
+            });
+
+            otpInputs[Math.min(digits.length, 5)].focus();
+        });
+    });
+
+    function showMessage(text, success = false) {
+        message.textContent = text;
+        message.style.color = success ? "#16834a" : "#d93636";
+    }
+
+    async function verifyOTP() {
+        const email = emailInput.value.trim();
+        const otp = otpInputs.map(input => input.value).join("");
+
+        if (!email) {
+            showMessage("Please enter your email address.");
+            return;
+        }
+
+        if (!/^\d{6}$/.test(otp)) {
+            showMessage("Please enter all 6 OTP digits.");
+            return;
+        }
+
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Verifying...";
+
+        try {
+            const response = await fetch(`${API_URL}/verify-email`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email, otp })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Verification failed.");
+            }
+
+            showMessage(data.message, true);
+            otpInputs.forEach(input => input.value = "");
+
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 1800);
+
+        } catch (error) {
+            showMessage(error.message);
+        } finally {
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = "Verify Email";
+        }
+    }
+
+    let countdown = 60;
+    let countdownInterval;
+
+    function startCountdown() {
+        clearInterval(countdownInterval);
+        countdown = 60;
+        resendBtn.disabled = true;
+
+        resendBtn.textContent = `Resend OTP (${countdown}s)`;
+
+        countdownInterval = setInterval(() => {
+            countdown--;
+
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                resendBtn.disabled = false;
+                resendBtn.textContent = "Resend OTP";
+            } else {
+                resendBtn.textContent = `Resend OTP (${countdown}s)`;
+            }
+        }, 1000);
+    }
+
+    async function resendOTP() {
+        const email = emailInput.value.trim();
+
+        if (!email) {
+            showMessage("Please enter your email address.");
+            return;
+        }
+
+        resendBtn.disabled = true;
+        resendBtn.textContent = "Sending...";
+
+        try {
+            const response = await fetch(`${API_URL}/resend-otp`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Could not resend OTP.");
+            }
+
+            showMessage(data.message, true);
+            startCountdown();
+
+        } catch (error) {
+            showMessage(error.message);
+            resendBtn.disabled = false;
+            resendBtn.textContent = "Resend OTP";
+        }
+    }
+
+    startCountdown();
+</script>
+
+</body>
+</html>

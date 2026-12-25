@@ -25,16 +25,26 @@ if (logoutButton) {
 // REGISTRATION
 // ==================================
 
+// ==================================
+// REGISTRATION
+// ==================================
+
 const registerForm = document.getElementById("registerForm");
 
 if (registerForm) {
     registerForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const fullName = document.getElementById("fullName").value;
-        const email = document.getElementById("registerEmail").value;
+        const fullName = document.getElementById("fullName").value.trim();
+        const email = document.getElementById("registerEmail").value.trim();
         const password = document.getElementById("registerPassword").value;
         const message = document.getElementById("registerMessage");
+        const submitButton = registerForm.querySelector('button[type="submit"]');
+
+        message.textContent = "";
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Creating Account...";
 
         try {
             const response = await fetch(`${API_URL}/register`, {
@@ -51,19 +61,28 @@ if (registerForm) {
 
             const data = await response.json();
 
-            if (response.ok) {
-                message.textContent = "Registration successful! Please login.";
-                message.style.color = "green";
-                registerForm.reset();
-            } else {
-                message.textContent = data.detail || "Registration failed.";
-                message.style.color = "red";
+            if (!response.ok) {
+                throw new Error(data.detail || "Registration failed.");
             }
 
+            message.textContent = "Account created! Redirecting to email verification...";
+            message.style.color = "green";
+
+            // Open OTP verification page with registered email
+            setTimeout(() => {
+                window.location.href =
+                    "verifyEmail.html?email=" +
+                    encodeURIComponent(data.email || email);
+            }, 1000);
+
         } catch (error) {
-            message.textContent = "Backend connection failed!";
+            message.textContent = error.message;
             message.style.color = "red";
-            console.error(error);
+            console.error("Registration error:", error);
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Register";
         }
     });
 }

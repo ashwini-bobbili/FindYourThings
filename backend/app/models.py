@@ -1,12 +1,6 @@
-
 from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    ForeignKey,
-    Text,
-    Date,
-    Time
+    Column, Integer, String, ForeignKey,
+    Text, Date, Time, Boolean, DateTime
 )
 from sqlalchemy.orm import relationship
 
@@ -45,5 +39,11 @@ class User(Base):
     email = Column(String(150), unique=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
 
-    # One user can own multiple items
+    # Email verification fields
+    is_verified = Column(Boolean, nullable=False, default=False)
+    verification_otp_hash = Column(String(255), nullable=True)
+    otp_expiry = Column(DateTime, nullable=True)
+    otp_attempts = Column(Integer, nullable=False, default=0)
+    last_otp_sent_at = Column(DateTime, nullable=True)
+
     items = relationship("ItemRecord", back_populates="owner")
