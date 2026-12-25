@@ -1,5 +1,13 @@
 
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    ForeignKey,
+    Text,
+    Date,
+    Time
+)
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -9,10 +17,18 @@ class ItemRecord(Base):
     __tablename__ = "items"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+
     name = Column(String(100), nullable=False)
     category = Column(String(50), nullable=False)
     type = Column(String(20), nullable=False)
     location = Column(String(150), nullable=False)
+
+    # New report fields
+    description = Column(Text, nullable=True)
+    report_date = Column(Date, nullable=True)
+    report_time = Column(Time, nullable=True)
+    photo_filename = Column(String(255), nullable=True)
+    status = Column(String(20), nullable=False, default="Active")
 
     # Foreign key connecting item to its owner
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -31,4 +47,3 @@ class User(Base):
 
     # One user can own multiple items
     items = relationship("ItemRecord", back_populates="owner")
-

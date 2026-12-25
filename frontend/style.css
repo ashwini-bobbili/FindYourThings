@@ -460,3 +460,86 @@ button:hover {
         flex-direction: column;
     }
 }
+
+
+/* ==============================
+   REPORT ITEM PAGE
+================================ */
+
+.report-main {
+    max-width: 700px;
+    margin: 45px auto;
+    padding: 0 20px;
+}
+
+.report-form-container {
+    background: white;
+    padding: 35px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.report-form-container h1 {
+    margin-top: 0;
+    color: #1e293b;
+}
+
+.report-form-container > p {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+#reportForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#reportForm label {
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+#reportForm input,
+#reportForm select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+#reportForm input:focus,
+#reportForm select:focus {
+    outline: 2px solid #93c5fd;
+    border-color: #2563eb;
+}
+
+#submitReportButton {
+    margin-top: 20px;
+    padding: 14px;
+    border: none;
+    border-radius: 6px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#submitReportButton:hover {
+    background: #1d4ed8;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 22px;
+    color: #2563eb;
+    text-decoration: none;
+}
+
+#reportMessage {
+    font-weight: bold;
+    margin-top: 10px;
+}

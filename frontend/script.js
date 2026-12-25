@@ -299,3 +299,103 @@ categoryButtons.forEach(button => {
         applyFilters();
     });
 });
+
+
+// ==================================
+// REPORT LOST / FOUND ITEM
+// ==================================
+
+const reportForm = document.getElementById("reportForm");
+
+if (reportForm) {
+    const token = localStorage.getItem("access_token");
+
+    // Protect the report page
+    if (!token) {
+        window.location.href = "login.html";
+    }
+
+    // Read Lost or Found from the URL
+    const params = new URLSearchParams(window.location.search);
+    const requestedType = params.get("type");
+
+    const itemType = document.getElementById("itemType");
+    const reportHeading = document.getElementById("reportHeading");
+
+    if (requestedType === "Lost" || requestedType === "Found") {
+        itemType.value = requestedType;
+    }
+
+    function updateReportHeading() {
+        reportHeading.textContent =
+            `Report ${itemType.value} Item`;
+    }
+
+    updateReportHeading();
+
+    itemType.addEventListener("change", updateReportHeading);
+
+    // Submit report to FastAPI
+    reportForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const message = document.getElementById("reportMessage");
+        const submitButton = document.getElementById("submitReportButton");
+
+        const reportData = {
+            name: document.getElementById("itemName").value.trim(),
+            category: document.getElementById("itemCategory").value,
+            type: itemType.value,
+            location: document.getElementById("itemLocation").value.trim()
+        };
+
+        if (!token) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
+
+        try {
+            const response = await fetch(`${API_URL}/items`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(reportData)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                message.textContent = "Report submitted successfully!";
+                message.style.color = "green";
+
+                reportForm.reset();
+                itemType.value = requestedType === "Found" ? "Found" : "Lost";
+                updateReportHeading();
+
+                setTimeout(() => {
+                    window.location.href = "dashboard.html";
+                }, 1200);
+
+            } else {
+                message.textContent =
+                    data.detail || "Unable to submit report.";
+                message.style.color = "red";
+            }
+
+        } catch (error) {
+            console.error(error);
+            message.textContent =
+                "Backend connection failed. Please try again.";
+            message.style.color = "red";
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit Report";
+        }
+    });
+}
