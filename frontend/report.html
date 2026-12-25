@@ -7,12 +7,14 @@
     <title>Report an Item | FindYourThings</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body class="dashboard-page">
 
     <header class="market-header">
         <a href="dashboard.html" class="market-logo">
             FindYour<span>Things</span>
         </a>
+
         <div class="header-links">
             <a href="dashboard.html">Dashboard</a>
             <button id="logoutButton">Logout</button>
@@ -21,10 +23,11 @@
 
     <main class="report-main">
         <section class="report-form-container">
+
             <h1 id="reportHeading">Report an Item</h1>
             <p>Provide the details below to help the campus community.</p>
 
-            <form id="reportForm">
+            <form id="reportForm" enctype="multipart/form-data">
 
                 <label for="itemType">Report Type</label>
                 <select id="itemType" required>
@@ -37,6 +40,7 @@
                     type="text"
                     id="itemName"
                     placeholder="Example: Blue Water Bottle"
+                    maxlength="100"
                     required
                 >
 
@@ -56,22 +60,46 @@
                     type="text"
                     id="itemLocation"
                     placeholder="Example: College Library"
+                    maxlength="150"
                     required
+                >
+
+                <label for="itemDescription">Description (Optional)</label>
+                <textarea
+                    id="itemDescription"
+                    placeholder="Describe the item..."
+                    rows="4"
+                ></textarea>
+
+                <label for="reportDate">Date (Optional)</label>
+                <input type="date" id="reportDate">
+
+                <label for="reportTime">Time (Optional)</label>
+                <input type="time" id="reportTime">
+
+                <label for="itemPhoto">Upload Photo (Optional)</label>
+                <input
+                    type="file"
+                    id="itemPhoto"
+                    accept="image/*"
                 >
 
                 <button type="submit" id="submitReportButton">
                     Submit Report
                 </button>
 
-                <p id="reportMessage"></p>
+                <p id="reportMessage" role="status"></p>
+
             </form>
 
             <a href="dashboard.html" class="back-link">
                 ← Back to Dashboard
             </a>
+
         </section>
     </main>
 
     <script src="script.js"></script>
+
 </body>
 </html>

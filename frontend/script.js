@@ -188,10 +188,13 @@ async function loadDashboard(token) {
         if (!itemsResponse.ok) {
             throw new Error("Could not load item reports.");
         }
-
         const items = await itemsResponse.json();
 
         displayItems(items);
+
+        // Load reports belonging to the logged-in student
+        await loadMyItems(token);
+        
 
     } catch (error) {
         console.error(error);
@@ -243,10 +246,20 @@ function renderItems(items) {
         const card = document.createElement("article");
         card.className = "item-card";
 
-        // Use textContent to safely display values from the API
-        const icon = document.createElement("div");
-        icon.className = "item-icon";
-        icon.textContent = "📦";
+        // Display uploaded photo
+        if (item.photo_url) {
+            const image = document.createElement("img");
+
+            image.src = `${API_URL}${item.photo_url}`;
+            image.alt = item.name || "Reported item";
+            image.className = "item-photo";
+
+            image.onerror = function () {
+                image.style.display = "none";
+            };
+
+            card.appendChild(image);
+        }
 
         const badge = document.createElement("span");
         badge.className = `item-type ${isLost ? "lost" : "found"}`;
@@ -256,17 +269,288 @@ function renderItems(items) {
         name.textContent = item.name || "Unnamed item";
 
         const category = document.createElement("p");
-        category.textContent = `Category: ${item.category || "Not specified"}`;
+        category.textContent =
+            `Category: ${item.category || "Not specified"}`;
 
         const location = document.createElement("p");
-        location.textContent = `Location: ${item.location || "Not specified"}`;
+        location.textContent =
+            `Location: ${item.location || "Not specified"}`;
 
-        card.append(icon, badge, name, category, location);
+        const status = document.createElement("p");
+        status.textContent = `Status: ${item.status || "Active"}`;
+
+        card.append(badge, name, category, location, status);
+        container.appendChild(card);
+    });
+}
+// ==================================
+// MY REPORTS
+// ==================================
+
+async function loadMyItems(token) {
+    const container = document.getElementById("myItemsContainer");
+    const count = document.getElementById("myItemCount");
+    const emptyMessage = document.getElementById("myEmptyMessage");
+    const errorMessage = document.getElementById("myErrorMessage");
+
+    try {
+        const response = await fetch(`${API_URL}/my-items`, {
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Could not load your reports.");
+        }
+
+        const items = await response.json();
+
+        count.textContent = `${items.length} report(s)`;
+        emptyMessage.hidden = items.length !== 0;
+        errorMessage.hidden = true;
+
+        renderMyItems(items);
+
+    } catch (error) {
+        console.error(error);
+        container.innerHTML = "";
+
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+    }
+}
+
+
+// Display reports owned by the logged-in student
+
+function renderMyItems(items) {
+    const container = document.getElementById("myItemsContainer");
+
+    container.innerHTML = "";
+
+    items.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "item-card";
+
+        if (item.photo_url) {
+            const image = document.createElement("img");
+
+            image.src = `${API_URL}${item.photo_url}`;
+            image.alt = item.name;
+            image.className = "item-photo";
+
+            image.onerror = function() {
+                image.style.display = "none";
+            };
+
+            card.appendChild(image);
+        }
+
+        const badge = document.createElement("span");
+        badge.className = "item-type";
+        badge.textContent = `${item.type.toUpperCase()} ITEM`;
+
+        const name = document.createElement("h3");
+        name.textContent = item.name;
+
+        const location = document.createElement("p");
+        location.textContent = `Location: ${item.location}`;
+
+        const status = document.createElement("p");
+        status.textContent = `Status: ${item.status}`;
+
+        const editButton = document.createElement("button");
+        editButton.textContent = "Edit";
+        editButton.className = "manage-button";
+        editButton.addEventListener("click", () => {
+            window.location.href = `report.html?edit=${item.id}`;
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "manage-button delete-button";
+        deleteButton.addEventListener("click", () => {
+            deleteMyItem(item.id);
+        });
+
+        const statusButton = document.createElement("button");
+        statusButton.textContent =
+            item.status === "Resolved"
+                ? "Mark as Active"
+                : "Mark as Resolved";
+
+        statusButton.className = "manage-button";
+
+        statusButton.addEventListener("click", () => {
+            updateItemStatus(
+                item,
+                item.status === "Resolved" ? "Active" : "Resolved"
+            );
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        actions.append(editButton, deleteButton, statusButton);
+
+        card.append(badge, name, location, status, actions);
+
         container.appendChild(card);
     });
 }
 
 
+// ==================================
+// DELETE MY REPORT
+// ==================================
+
+async function deleteMyItem(itemId) {
+
+    const confirmed = confirm(
+        "Are you sure you want to delete this report?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const token = localStorage.getItem("access_token");
+
+    try {
+        const response = await fetch(`${API_URL}/items/${itemId}`, {
+            method: "DELETE",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Could not delete report.");
+        }
+
+        alert("Report deleted successfully!");
+
+        await refreshReports();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message);
+    }
+}
+
+
+// ==================================
+// UPDATE REPORT STATUS
+// ==================================
+
+async function updateItemStatus(item, newStatus) {
+
+    const confirmed = confirm(
+        `Mark "${item.name}" as ${newStatus}?`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const token = localStorage.getItem("access_token");
+
+    const formData = new FormData();
+
+    formData.append("name", item.name);
+    formData.append("category", item.category);
+    formData.append("type", item.type);
+    formData.append("location", item.location);
+    formData.append("description", item.description || "");
+    formData.append("status", newStatus);
+
+    if (item.report_date) {
+        formData.append("report_date", item.report_date);
+    }
+
+    if (item.report_time) {
+        formData.append("report_time", item.report_time);
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/items/${item.id}`, {
+            method: "PUT",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            },
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Could not update status.");
+        }
+
+        alert(`Report marked as ${newStatus}!`);
+
+        await refreshReports();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message);
+    }
+}
+
+
+// ==================================
+// REFRESH REPORTS
+// ==================================
+
+async function refreshReports() {
+
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const [allResponse, myResponse] = await Promise.all([
+            fetch(`${API_URL}/items`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            }),
+
+            fetch(`${API_URL}/my-items`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            })
+        ]);
+
+        if (!allResponse.ok || !myResponse.ok) {
+            throw new Error("Could not refresh reports.");
+        }
+
+        const allItemsData = await allResponse.json();
+        const myItemsData = await myResponse.json();
+
+        displayItems(allItemsData);
+
+        document.getElementById("myItemCount").textContent =
+            `${myItemsData.length} report(s)`;
+
+        document.getElementById("myEmptyMessage").hidden =
+            myItemsData.length !== 0;
+
+        renderMyItems(myItemsData);
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message);
+    }
+}
 // ==================================
 // SEARCH AND CATEGORY FILTERS
 // ==================================
@@ -327,14 +611,13 @@ categoryButtons.forEach(button => {
 const reportForm = document.getElementById("reportForm");
 
 if (reportForm) {
+
     const token = localStorage.getItem("access_token");
 
-    // Protect the report page
     if (!token) {
         window.location.href = "login.html";
     }
 
-    // Read Lost or Found from the URL
     const params = new URLSearchParams(window.location.search);
     const requestedType = params.get("type");
 
@@ -346,73 +629,135 @@ if (reportForm) {
     }
 
     function updateReportHeading() {
-        reportHeading.textContent =
-            `Report ${itemType.value} Item`;
+        reportHeading.textContent = `Report ${itemType.value} Item`;
     }
 
     updateReportHeading();
 
     itemType.addEventListener("change", updateReportHeading);
 
-    // Submit report to FastAPI
     reportForm.addEventListener("submit", async function(event) {
+
         event.preventDefault();
 
         const message = document.getElementById("reportMessage");
         const submitButton = document.getElementById("submitReportButton");
-
-        const reportData = {
-            name: document.getElementById("itemName").value.trim(),
-            category: document.getElementById("itemCategory").value,
-            type: itemType.value,
-            location: document.getElementById("itemLocation").value.trim()
-        };
 
         if (!token) {
             window.location.href = "login.html";
             return;
         }
 
+        // Create FormData instead of JSON
+        const formData = new FormData();
+
+        formData.append(
+            "name",
+            document.getElementById("itemName").value.trim()
+        );
+
+        formData.append(
+            "category",
+            document.getElementById("itemCategory").value
+        );
+
+        formData.append(
+            "type",
+            itemType.value
+        );
+
+        formData.append(
+            "location",
+            document.getElementById("itemLocation").value.trim()
+        );
+
+        formData.append(
+            "description",
+            document.getElementById("itemDescription").value.trim()
+        );
+
+        // Append date only when selected
+        const reportDate = document.getElementById("reportDate").value;
+
+        if (reportDate) {
+            formData.append("report_date", reportDate);
+        }
+
+        // Append time only when selected
+        const reportTime = document.getElementById("reportTime").value;
+
+        if (reportTime) {
+            formData.append("report_time", reportTime);
+        }
+
+        // Append photo only when selected
+        const photoInput = document.getElementById("itemPhoto");
+
+        if (photoInput.files.length > 0) {
+            formData.append("photo", photoInput.files[0]);
+        }
+
         submitButton.disabled = true;
         submitButton.textContent = "Submitting...";
+        message.textContent = "";
 
         try {
+
             const response = await fetch(`${API_URL}/items`, {
                 method: "POST",
+
                 headers: {
-                    "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify(reportData)
+
+                // Do not manually set Content-Type.
+                // Browser automatically sets the multipart boundary.
+                body: formData
             });
 
             const data = await response.json();
 
-            if (response.ok) {
-                message.textContent = "Report submitted successfully!";
-                message.style.color = "green";
+            if (!response.ok) {
 
-                reportForm.reset();
-                itemType.value = requestedType === "Found" ? "Found" : "Lost";
-                updateReportHeading();
+                let errorMessage = "Unable to submit report.";
 
-                setTimeout(() => {
-                    window.location.href = "dashboard.html";
-                }, 1200);
+                if (Array.isArray(data.detail)) {
+                    errorMessage = data.detail
+                        .map(error => error.msg || "Invalid input")
+                        .join(", ");
 
-            } else {
-                message.textContent =
-                    data.detail || "Unable to submit report.";
-                message.style.color = "red";
+                } else if (typeof data.detail === "string") {
+                    errorMessage = data.detail;
+                }
+
+                throw new Error(errorMessage);
             }
 
+            message.textContent = "Report submitted successfully!";
+            message.style.color = "green";
+
+            reportForm.reset();
+
+            itemType.value =
+                requestedType === "Found" ? "Found" : "Lost";
+
+            updateReportHeading();
+
+            setTimeout(() => {
+                window.location.href = "dashboard.html";
+            }, 1200);
+
         } catch (error) {
-            console.error(error);
-            message.textContent =
-                "Backend connection failed. Please try again.";
+
+            console.error("Report submission error:", error);
+
+            message.textContent = error.message ||
+                "Something went wrong. Please try again.";
+
             message.style.color = "red";
 
         } finally {
+
             submitButton.disabled = false;
             submitButton.textContent = "Submit Report";
         }

@@ -7,9 +7,9 @@
     <title>FindYourThings | Dashboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body class="dashboard-page">
 
-    <!-- Main header -->
     <header class="market-header">
         <a href="dashboard.html" class="market-logo">
             FindYour<span>Things</span>
@@ -27,15 +27,23 @@
         <div class="header-links">
             <span id="headerWelcome">Hello, Student</span>
             <a href="#browse">Browse Reports</a>
+            <a href="#myReports">My Reports</a>
             <button id="logoutButton">Logout</button>
         </div>
     </header>
 
-    <!-- Category navigation -->
     <nav class="category-nav">
-        <button class="category-button active" data-filter="All">All Items</button>
-        <button class="category-button" data-filter="Lost">Lost Items</button>
-        <button class="category-button" data-filter="Found">Found Items</button>
+        <button class="category-button active" data-filter="All">
+            All Items
+        </button>
+
+        <button class="category-button" data-filter="Lost">
+            Lost Items
+        </button>
+
+        <button class="category-button" data-filter="Found">
+            Found Items
+        </button>
     </nav>
 
     <main class="dashboard-main">
@@ -43,33 +51,73 @@
         <!-- Welcome banner -->
         <section class="welcome-banner">
             <div>
-                <p class="banner-small">YOUR CAMPUS LOST & FOUND PLATFORM</p>
+                <p class="banner-small">
+                    YOUR CAMPUS LOST & FOUND PLATFORM
+                </p>
+
                 <h1 id="welcomeMessage">Welcome!</h1>
-                <p>Lost something? Found something? Let's help it reach its owner.</p>
+
+                <p>
+                    Lost something? Found something?
+                    Let's help it reach its owner.
+                </p>
             </div>
 
             <div class="banner-actions">
-                <a href="report.html?type=Lost" class="report-button lost-button">
+                <a href="report.html?type=Lost"
+                   class="report-button lost-button">
                     + Report Lost Item
                 </a>
-                <a href="report.html?type=Found" class="report-button found-button">
+
+                <a href="report.html?type=Found"
+                   class="report-button found-button">
                     + Report Found Item
                 </a>
             </div>
         </section>
 
-        <!-- Browse section -->
+        <!-- My Reports -->
+        <section class="browse-section" id="myReports">
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Reports</h2>
+                    <p>Manage the items you have reported.</p>
+                </div>
+
+                <span id="myItemCount">Loading...</span>
+            </div>
+
+            <div id="myItemsContainer" class="items-grid">
+                <p class="loading-message">
+                    Loading your reports...
+                </p>
+            </div>
+
+            <p id="myEmptyMessage" class="empty-message" hidden>
+                You haven't reported any items yet.
+            </p>
+
+            <p id="myErrorMessage" class="error-message" hidden></p>
+
+        </section>
+
+        <!-- Browse Reports -->
         <section class="browse-section" id="browse">
+
             <div class="section-heading">
                 <div>
                     <h2>Explore Campus Reports</h2>
                     <p>Browse the latest lost and found items.</p>
                 </div>
+
                 <span id="itemCount">Loading reports...</span>
             </div>
 
             <div id="itemsContainer" class="items-grid">
-                <p class="loading-message">Loading available reports...</p>
+                <p class="loading-message">
+                    Loading available reports...
+                </p>
             </div>
 
             <p id="emptyMessage" class="empty-message" hidden>
@@ -77,14 +125,18 @@
             </p>
 
             <p id="errorMessage" class="error-message" hidden></p>
+
         </section>
 
     </main>
 
     <footer class="dashboard-footer">
-        <p>FindYourThings — Helping campus belongings find their way home.</p>
+        <p>
+            FindYourThings — Helping campus belongings find their way home.
+        </p>
     </footer>
 
     <script src="script.js"></script>
+
 </body>
 </html>
