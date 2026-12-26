@@ -574,3 +574,315 @@ button:hover {
 .delete-button {
     background: #dc3545;
 }
+
+
+/* MY PROFILE PAGE */
+
+.profile-card {
+    max-width: 550px;
+    margin: 25px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+}
+
+.profile-field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 22px;
+    gap: 8px;
+}
+
+.profile-field label {
+    font-weight: 600;
+}
+
+.profile-field input {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+.profile-field input:read-only {
+    background: #f2f2f2;
+    cursor: not-allowed;
+}
+
+.profile-field small {
+    color: #666;
+    line-height: 1.5;
+}
+
+#saveProfileButton {
+    padding: 12px 22px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+#saveProfileButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#profileMessage {
+    margin-top: 15px;
+    font-weight: 600;
+}
+
+
+/* CONTACT REQUESTS */
+
+#sentRequests,
+#receivedRequests {
+    margin-bottom: 25px;
+}
+
+#receivedRequestsContainer .item-card label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 14px;
+    color: #334155;
+}
+
+#receivedRequestsContainer input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+#sentRequestsContainer h4 {
+    margin-top: 15px;
+    color: #15803d;
+}
+
+
+/* =====================================
+   FINDYOURTHINGS - UI POLISH
+===================================== */
+
+/* Dashboard section spacing */
+.dashboard-main > .browse-section {
+    margin-bottom: 25px;
+    scroll-margin-top: 20px;
+}
+
+.browse-section {
+    border: 1px solid #e8edf4;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+}
+
+/* Section headings */
+.section-heading h2 {
+    color: #172554;
+    font-size: 21px;
+}
+
+.section-heading span {
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Item cards */
+.item-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-color: #e2e8f0;
+    overflow: hidden;
+}
+
+.item-card:hover {
+    border-color: #bfdbfe;
+}
+
+.item-photo {
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f1f5f9;
+}
+
+.item-icon {
+    width: 100%;
+}
+
+/* Buttons */
+.report-button,
+.manage-button,
+.header-links button,
+.market-search button,
+.category-button {
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.report-button:hover {
+    transform: translateY(-2px);
+}
+
+.lost-button:hover {
+    background: #1d4ed8;
+}
+
+.found-button:hover {
+    background: #166534;
+}
+
+.manage-button:hover {
+    opacity: 1;
+    filter: brightness(0.92);
+}
+
+/* Contact request sections */
+#sentRequests,
+#receivedRequests {
+    background: #ffffff;
+}
+
+#sentRequestsContainer .item-card,
+#receivedRequestsContainer .item-card {
+    background: #fbfdff;
+}
+
+#receivedRequestsContainer .item-card label {
+    cursor: pointer;
+    line-height: 1.5;
+}
+
+#receivedRequestsContainer input[type="checkbox"] {
+    accent-color: #2563eb;
+}
+
+#sentRequestsContainer h4 {
+    overflow-wrap: anywhere;
+}
+
+/* Search field */
+.market-search input:focus {
+    outline: 2px solid #f3a847;
+    outline-offset: -2px;
+}
+
+/* Keyboard accessibility */
+.dashboard-page a:focus-visible,
+.dashboard-page button:focus-visible,
+.dashboard-page input:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .market-header {
+        padding: 16px 4%;
+    }
+
+    .header-links {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .items-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .market-header {
+        gap: 14px;
+    }
+
+    .market-logo {
+        font-size: 21px;
+    }
+
+    .market-search {
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    .market-search button {
+        padding: 0 15px;
+        font-size: 14px;
+    }
+
+    .header-links {
+        gap: 12px;
+        font-size: 13px;
+    }
+
+    .header-links a,
+    .header-links span {
+        padding: 4px 0;
+    }
+
+    .header-links button {
+        padding: 8px 12px;
+    }
+
+    .category-nav {
+        gap: 8px;
+        padding: 10px 4%;
+    }
+
+    .category-button {
+        padding: 8px 11px;
+        font-size: 13px;
+    }
+
+    .dashboard-main {
+        padding: 16px 4%;
+    }
+
+    .welcome-banner {
+        padding: 22px 18px;
+    }
+
+    .banner-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .report-button {
+        text-align: center;
+        width: 100%;
+    }
+
+    .browse-section {
+        padding: 18px;
+    }
+
+    .section-heading h2 {
+        font-size: 19px;
+    }
+
+    .items-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .item-card {
+        padding: 16px;
+    }
+
+    .dashboard-footer {
+        padding: 20px 15px;
+        line-height: 1.6;
+    }
+}

@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#131921">
     <title>FindYourThings | Dashboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -20,6 +21,7 @@
                 type="text"
                 id="searchInput"
                 placeholder="Search lost or found items..."
+                aria-label="Search campus reports"
             >
             <button id="searchButton">Search</button>
         </div>
@@ -28,19 +30,18 @@
             <span id="headerWelcome">Hello, Student</span>
             <a href="#browse">Browse Reports</a>
             <a href="#myReports">My Reports</a>
+            <a href="profile.html">My Profile</a>
             <button id="logoutButton">Logout</button>
         </div>
     </header>
 
-    <nav class="category-nav">
+    <nav class="category-nav" aria-label="Filter reports">
         <button class="category-button active" data-filter="All">
             All Items
         </button>
-
         <button class="category-button" data-filter="Lost">
             Lost Items
         </button>
-
         <button class="category-button" data-filter="Found">
             Found Items
         </button>
@@ -48,7 +49,6 @@
 
     <main class="dashboard-main">
 
-        <!-- Welcome banner -->
         <section class="welcome-banner">
             <div>
                 <p class="banner-small">
@@ -76,22 +76,17 @@
             </div>
         </section>
 
-        <!-- My Reports -->
         <section class="browse-section" id="myReports">
-
             <div class="section-heading">
                 <div>
                     <h2>My Reports</h2>
                     <p>Manage the items you have reported.</p>
                 </div>
-
                 <span id="myItemCount">Loading...</span>
             </div>
 
             <div id="myItemsContainer" class="items-grid">
-                <p class="loading-message">
-                    Loading your reports...
-                </p>
+                <p class="loading-message">Loading your reports...</p>
             </div>
 
             <p id="myEmptyMessage" class="empty-message" hidden>
@@ -99,18 +94,48 @@
             </p>
 
             <p id="myErrorMessage" class="error-message" hidden></p>
-
         </section>
 
-        <!-- Browse Reports -->
-        <section class="browse-section" id="browse">
+        <section class="browse-section" id="sentRequests">
+            <div class="section-heading">
+                <div>
+                    <h2>Sent Requests</h2>
+                    <p>Track the requests you have sent to other students.</p>
+                </div>
+            </div>
 
+            <div id="sentRequestsContainer" class="items-grid">
+                <p class="loading-message">Loading sent requests...</p>
+            </div>
+
+            <p id="sentRequestsEmpty" class="empty-message" hidden>
+                You haven't sent any contact requests.
+            </p>
+        </section>
+
+        <section class="browse-section" id="receivedRequests">
+            <div class="section-heading">
+                <div>
+                    <h2>Received Requests</h2>
+                    <p>Manage requests from other students.</p>
+                </div>
+            </div>
+
+            <div id="receivedRequestsContainer" class="items-grid">
+                <p class="loading-message">Loading received requests...</p>
+            </div>
+
+            <p id="receivedRequestsEmpty" class="empty-message" hidden>
+                You haven't received any contact requests.
+            </p>
+        </section>
+
+        <section class="browse-section" id="browse">
             <div class="section-heading">
                 <div>
                     <h2>Explore Campus Reports</h2>
                     <p>Browse the latest lost and found items.</p>
                 </div>
-
                 <span id="itemCount">Loading reports...</span>
             </div>
 
@@ -125,7 +150,6 @@
             </p>
 
             <p id="errorMessage" class="error-message" hidden></p>
-
         </section>
 
     </main>

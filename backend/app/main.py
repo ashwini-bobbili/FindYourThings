@@ -267,6 +267,8 @@ class ContactRequestRespond(BaseModel):
     share_email: bool = False
     share_phone: bool = False
 
+class ProfileUpdate(BaseModel):
+    phone_number: str
 
 # ==========================================
 # PHOTO STORAGE
@@ -526,14 +528,44 @@ def home():
 def get_profile(
     current_user: User = Depends(get_current_user)
 ):
-
     return {
         "id": current_user.id,
         "user_id": current_user.id,
         "full_name": current_user.full_name,
-        "email": current_user.email
+        "email": current_user.email,
+        "phone_number": current_user.phone_number
     }
 
+@app.put("/profile/phone")
+def update_phone_number(
+    data: ProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    phone = data.phone_number.strip()
+
+    # Allow users to remove their phone number
+    if phone == "":
+        current_user.phone_number = None
+
+    else:
+        digits = phone.replace("+", "").replace(" ", "").replace("-", "")
+
+        if not digits.isdigit() or not (7 <= len(digits) <= 15):
+            raise HTTPException(
+                status_code=400,
+                detail="Enter a valid phone number"
+            )
+
+        current_user.phone_number = phone
+
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "message": "Phone number updated successfully!",
+        "phone_number": current_user.phone_number
+    }
 
 # ==========================================
 # GET ALL ITEMS

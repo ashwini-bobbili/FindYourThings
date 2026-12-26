@@ -30,8 +30,10 @@ if (logoutButton) {
 // ==================================
 
 const registerForm = document.getElementById("registerForm");
+const resendOtpButton = document.getElementById("resendOtpButton");
 
 if (registerForm) {
+
     registerForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
@@ -42,6 +44,7 @@ if (registerForm) {
         const submitButton = registerForm.querySelector('button[type="submit"]');
 
         message.textContent = "";
+        resendOtpButton.hidden = true;
 
         submitButton.disabled = true;
         submitButton.textContent = "Creating Account...";
@@ -65,10 +68,10 @@ if (registerForm) {
                 throw new Error(data.detail || "Registration failed.");
             }
 
-            message.textContent = "Account created! Redirecting to email verification...";
+            message.textContent =
+                "Account created! Redirecting to email verification...";
             message.style.color = "green";
 
-            // Open OTP verification page with registered email
             setTimeout(() => {
                 window.location.href =
                     "verifyEmail.html?email=" +
@@ -76,13 +79,83 @@ if (registerForm) {
             }, 1000);
 
         } catch (error) {
+
             message.textContent = error.message;
             message.style.color = "red";
+
+            // Show Resend OTP when email is already registered
+            if (
+                error.message.toLowerCase().includes("email already registered")
+            ) {
+                resendOtpButton.hidden = false;
+            }
+
             console.error("Registration error:", error);
 
         } finally {
             submitButton.disabled = false;
             submitButton.textContent = "Register";
+        }
+    });
+
+
+    // ==================================
+    // RESEND OTP
+    // ==================================
+
+    resendOtpButton.addEventListener("click", async function() {
+
+        const email = document.getElementById("registerEmail").value.trim();
+        const message = document.getElementById("registerMessage");
+
+        if (!email) {
+            message.textContent = "Please enter your registered email address.";
+            message.style.color = "red";
+            return;
+        }
+
+        resendOtpButton.disabled = true;
+        resendOtpButton.textContent = "Sending OTP...";
+
+        try {
+
+            const response = await fetch(`${API_URL}/resend-otp`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email: email
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Unable to resend OTP.");
+            }
+
+            message.textContent =
+                data.message || "A new OTP has been sent to your email.";
+
+            message.style.color = "green";
+
+            setTimeout(() => {
+                window.location.href =
+                    "verifyEmail.html?email=" +
+                    encodeURIComponent(email);
+            }, 1500);
+
+        } catch (error) {
+
+            message.textContent = error.message;
+            message.style.color = "red";
+
+        } finally {
+
+            resendOtpButton.disabled = false;
+            resendOtpButton.textContent = "Resend OTP";
+
         }
     });
 }
@@ -171,6 +244,9 @@ async function loadDashboard(token) {
         }
 
         const profile = await profileResponse.json();
+        currentUser = profile;
+        await loadMyItems(token);
+        await loadContactRequests(token);
 
         document.getElementById("welcomeMessage").textContent =
             `Welcome, ${profile.full_name}!`;
@@ -220,12 +296,14 @@ async function loadDashboard(token) {
 
 let allItems = [];
 let currentFilter = "All";
+let currentUser = null;
 
 function displayItems(items) {
     allItems = Array.isArray(items) ? items : [];
 
     applyFilters();
 }
+
 
 function renderItems(items) {
     const container = document.getElementById("itemsContainer");
@@ -246,15 +324,13 @@ function renderItems(items) {
         const card = document.createElement("article");
         card.className = "item-card";
 
-        // Display uploaded photo
         if (item.photo_url) {
             const image = document.createElement("img");
-
             image.src = `${API_URL}${item.photo_url}`;
             image.alt = item.name || "Reported item";
             image.className = "item-photo";
 
-            image.onerror = function () {
+            image.onerror = function() {
                 image.style.display = "none";
             };
 
@@ -269,21 +345,38 @@ function renderItems(items) {
         name.textContent = item.name || "Unnamed item";
 
         const category = document.createElement("p");
-        category.textContent =
-            `Category: ${item.category || "Not specified"}`;
+        category.textContent = `Category: ${item.category || "Not specified"}`;
 
         const location = document.createElement("p");
-        location.textContent =
-            `Location: ${item.location || "Not specified"}`;
+        location.textContent = `Location: ${item.location || "Not specified"}`;
 
         const status = document.createElement("p");
         status.textContent = `Status: ${item.status || "Active"}`;
 
         card.append(badge, name, category, location, status);
+
+        if (
+            currentUser &&
+            Number(item.owner_id) !== Number(currentUser.id) &&
+            item.status === "Active"
+        ) {
+            const requestButton = document.createElement("button");
+
+            requestButton.textContent = "Request to Contact";
+            requestButton.className = "manage-button";
+
+            requestButton.addEventListener("click", () => {
+                sendContactRequest(item.id);
+            });
+
+            card.appendChild(requestButton);
+        }
+
         container.appendChild(card);
     });
 }
-// ==================================
+
+//===============================
 // MY REPORTS
 // ==================================
 
@@ -870,4 +963,383 @@ async function initializeReportForm(token) {
                 : "Submit Report";
         }
     });
+}
+
+// ==========================================
+// CONTACT REQUESTS - FINDYOURTHINGS
+// ==========================================
+
+// Send a contact request to an item owner
+
+async function sendContactRequest(itemId) {
+
+    const message = prompt(
+        "Write a message to the item owner explaining why you want to contact them:"
+    );
+
+    if (message === null) return;
+
+    if (!message.trim()) {
+        alert("Please enter a message.");
+        return;
+    }
+
+    if (message.trim().length > 1000) {
+        alert("Message cannot exceed 1000 characters.");
+        return;
+    }
+
+    const token = localStorage.getItem("access_token");
+
+    try {
+        const response = await fetch(`${API_URL}/contact-requests`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                item_id: itemId,
+                message: message.trim()
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || "Unable to send contact request."
+            );
+        }
+
+        alert("Contact request sent successfully!");
+
+        await loadContactRequests(token);
+
+    } catch (error) {
+        alert(error.message);
+        console.error(error);
+    }
+}
+
+
+// ==========================================
+// LOAD SENT AND RECEIVED REQUESTS
+// ==========================================
+
+async function loadContactRequests(token) {
+
+    try {
+        const [sentResponse, receivedResponse] = await Promise.all([
+
+            fetch(`${API_URL}/contact-requests/sent`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            }),
+
+            fetch(`${API_URL}/contact-requests/received`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            })
+
+        ]);
+
+        if (!sentResponse.ok || !receivedResponse.ok) {
+            throw new Error("Unable to load contact requests.");
+        }
+
+        const sentRequests = await sentResponse.json();
+        const receivedRequests = await receivedResponse.json();
+
+        displaySentRequests(sentRequests);
+        displayReceivedRequests(receivedRequests);
+
+    } catch (error) {
+        console.error("Contact request loading error:", error);
+    }
+}
+
+
+// ==========================================
+// DISPLAY SENT REQUESTS
+// ==========================================
+
+function displaySentRequests(requests) {
+
+    const container = document.getElementById("sentRequestsContainer");
+    const emptyMessage = document.getElementById("sentRequestsEmpty");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    emptyMessage.hidden = requests.length !== 0;
+
+    requests.forEach(request => {
+
+        const card = document.createElement("article");
+        card.className = "item-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = request.item_name;
+
+        const owner = document.createElement("p");
+        owner.textContent = `Owner: ${request.owner_name}`;
+
+        const message = document.createElement("p");
+        message.textContent = `Your message: ${request.message}`;
+
+        const status = document.createElement("p");
+        status.textContent = `Status: ${request.status}`;
+
+        card.append(heading, owner, message, status);
+
+        const statusText = request.status.toLowerCase();
+
+        if (statusText === "pending") {
+            status.style.color = "#b7791f";
+        } else if (statusText === "accepted") {
+            status.style.color = "green";
+        } else {
+            status.style.color = "red";
+        }
+
+        // Show approved contact details only when accepted.
+        if (
+            request.status === "Accepted" &&
+            request.shared_contact
+        ) {
+
+            const contactHeading = document.createElement("h4");
+            contactHeading.textContent = "Owner's Shared Contact Details";
+
+            card.appendChild(contactHeading);
+
+            if (request.shared_contact.email) {
+                const email = document.createElement("p");
+                email.textContent =
+                    `Email: ${request.shared_contact.email}`;
+                card.appendChild(email);
+            }
+
+            if (request.shared_contact.phone_number) {
+                const phone = document.createElement("p");
+                phone.textContent =
+                    `Phone: ${request.shared_contact.phone_number}`;
+                card.appendChild(phone);
+            }
+
+            if (
+                !request.shared_contact.email &&
+                !request.shared_contact.phone_number
+            ) {
+                const privateMessage = document.createElement("p");
+                privateMessage.textContent =
+                    "The owner accepted your request but did not share contact details.";
+                card.appendChild(privateMessage);
+            }
+        }
+
+        container.appendChild(card);
+    });
+}
+
+
+// ==========================================
+// DISPLAY RECEIVED REQUESTS
+// ==========================================
+
+function displayReceivedRequests(requests) {
+
+    const container = document.getElementById("receivedRequestsContainer");
+    const emptyMessage = document.getElementById("receivedRequestsEmpty");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    emptyMessage.hidden = requests.length !== 0;
+
+    requests.forEach(request => {
+
+        const card = document.createElement("article");
+        card.className = "item-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = request.item_name;
+
+        const requester = document.createElement("p");
+        requester.textContent = `Requested by: ${request.requester_name}`;
+
+        const message = document.createElement("p");
+        message.textContent = `Message: ${request.message}`;
+
+        const status = document.createElement("p");
+        status.textContent = `Status: ${request.status}`;
+
+        card.append(heading, requester, message, status);
+
+        if (request.status === "Pending") {
+
+            const emailLabel = document.createElement("label");
+            const emailCheckbox = document.createElement("input");
+
+            emailCheckbox.type = "checkbox";
+            emailCheckbox.checked = false;
+
+            emailLabel.append(
+                emailCheckbox,
+                document.createTextNode(" Share my email address")
+            );
+
+            const phoneLabel = document.createElement("label");
+            const phoneCheckbox = document.createElement("input");
+
+            phoneCheckbox.type = "checkbox";
+            phoneCheckbox.checked = false;
+
+            phoneLabel.append(
+                phoneCheckbox,
+                document.createTextNode(" Share my phone number")
+            );
+
+            card.append(emailLabel, phoneLabel);
+
+            const acceptButton = document.createElement("button");
+            acceptButton.textContent = "Accept";
+            acceptButton.className = "manage-button";
+
+            acceptButton.addEventListener("click", () => {
+
+                respondToContactRequest(
+                    request.id,
+                    "Accepted",
+                    emailCheckbox.checked,
+                    phoneCheckbox.checked
+                );
+
+            });
+
+            const declineButton = document.createElement("button");
+            declineButton.textContent = "Decline";
+            declineButton.className = "manage-button delete-button";
+
+            declineButton.addEventListener("click", () => {
+
+                respondToContactRequest(
+                    request.id,
+                    "Declined",
+                    false,
+                    false
+                );
+
+            });
+
+            const actions = document.createElement("div");
+            actions.className = "item-actions";
+
+            actions.append(acceptButton, declineButton);
+            card.appendChild(actions);
+
+        } else if (request.status === "Accepted") {
+
+            const sharing = document.createElement("p");
+
+            const shared = [];
+
+            if (request.share_email) shared.push("Email");
+            if (request.share_phone) shared.push("Phone number");
+
+            sharing.textContent = shared.length
+                ? `You agreed to share: ${shared.join(" and ")}`
+                : "You accepted without sharing contact details.";
+
+            card.appendChild(sharing);
+
+        }
+
+        container.appendChild(card);
+    });
+}
+
+
+// ==========================================
+// ACCEPT OR DECLINE CONTACT REQUEST
+// ==========================================
+
+async function respondToContactRequest(
+    requestId,
+    status,
+    shareEmail,
+    sharePhone
+) {
+
+    if (status === "Accepted" && sharePhone) {
+    if (!currentUser.phone_number) {
+        alert(
+            "Please add your phone number in the My Profile section before accepting this request."
+        );
+        return;
+    }
+
+    const confirmed = confirm(
+        "You are about to share your phone number with the student who sent this request. Do you want to continue?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+}
+
+    if (status === "Declined") {
+
+        const confirmed = confirm(
+            "Are you sure you want to decline this request?"
+        );
+
+        if (!confirmed) return;
+    }
+
+    const token = localStorage.getItem("access_token");
+
+    try {
+
+        const response = await fetch(
+            `${API_URL}/contact-requests/${requestId}/respond`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    status: status,
+                    share_email: status === "Accepted" && shareEmail,
+                    share_phone: status === "Accepted" && sharePhone
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || "Unable to update contact request."
+            );
+        }
+
+        alert(
+            status === "Accepted"
+                ? "Contact request accepted!"
+                : "Contact request declined."
+        );
+
+        await loadContactRequests(token);
+
+    } catch (error) {
+        alert(error.message);
+        console.error(error);
+    }
 }

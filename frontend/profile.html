@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FindYourThings | My Profile</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="market-header">
+        <a href="dashboard.html" class="market-logo">
+            FindYour<span>Things</span>
+        </a>
+
+        <div class="header-links">
+            <a href="dashboard.html">Dashboard</a>
+            <button id="logoutButton">Logout</button>
+        </div>
+    </header>
+
+    <main class="dashboard-main">
+
+        <section class="browse-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Profile</h2>
+                    <p>Manage your personal information.</p>
+                </div>
+            </div>
+
+            <div class="profile-card">
+
+                <div class="profile-field">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label>Email Address</label>
+                    <input type="email" id="email" readonly>
+                </div>
+
+                <div class="profile-field">
+                    <label>Phone Number</label>
+                    <input
+                        type="tel"
+                        id="phoneNumber"
+                        placeholder="Enter your phone number"
+                        maxlength="20"
+                    >
+                    <small>
+                        Your phone number is private. It is shared only
+                        when you explicitly agree to share it through
+                        an accepted contact request.
+                    </small>
+                </div>
+
+                <button id="saveProfileButton">
+                    Save Changes
+                </button>
+
+                <p id="profileMessage"></p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const PROFILE_API_URL = "http://127.0.0.1:8000";
+        const PROFILE_TOKEN = localStorage.getItem("access_token");
+
+        const profileNameField = document.getElementById("fullName");
+        const profileEmailField = document.getElementById("email");
+        const profilePhoneField = document.getElementById("phoneNumber");
+        const profileSaveButton = document.getElementById("saveProfileButton");
+        const profileMessage = document.getElementById("profileMessage");
+
+        document.getElementById("logoutButton").addEventListener("click", () => {
+            localStorage.removeItem("access_token");
+            window.location.href = "index.html";
+        });
+
+        if (!PROFILE_TOKEN) {
+            window.location.href = "login.html";
+        }
+
+        async function loadUserProfile() {
+            try {
+                const response = await fetch(`${PROFILE_API_URL}/profile`, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": `Bearer ${PROFILE_TOKEN}`
+                    }
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem("access_token");
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                const user = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(user.detail || "Unable to load profile.");
+                }
+
+                profileNameField.value = user.full_name || "";
+                profileEmailField.value = user.email || "";
+                profilePhoneField.value = user.phone_number || "";
+
+            } catch (error) {
+                profileMessage.textContent = error.message;
+                profileMessage.style.color = "red";
+            }
+        }
+
+        profileSaveButton.addEventListener("click", async () => {
+            try {
+                profileSaveButton.disabled = true;
+                profileSaveButton.textContent = "Saving...";
+
+                const response = await fetch(`${PROFILE_API_URL}/profile/phone`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${PROFILE_TOKEN}`
+                    },
+                    body: JSON.stringify({
+                        phone_number: profilePhoneField.value.trim()
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.detail || "Phone update failed.");
+                }
+
+                profileMessage.textContent = result.message;
+                profileMessage.style.color = "green";
+
+            } catch (error) {
+                profileMessage.textContent = error.message;
+                profileMessage.style.color = "red";
+
+            } finally {
+                profileSaveButton.disabled = false;
+                profileSaveButton.textContent = "Save Changes";
+            }
+        });
+
+        if (PROFILE_TOKEN) {
+            loadUserProfile();
+        }
+    </script>
+
+</body>
+</html>
