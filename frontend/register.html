@@ -4,71 +4,150 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - FindYourThings</title>
+    <title>Create Account | FindYourThings</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body class="aurora-auth-page">
 
-    <header>
-        <h2>FindYourThings</h2>
+    <header class="auth-header">
+
+        <a href="index.html" class="market-logo">
+            FindYour<span>Things</span>
+        </a>
+
         <nav>
             <a href="index.html">Home</a>
-            <a href="login.html">Login</a>
+            <a href="login.html" class="auth-nav-button">
+                Login
+            </a>
         </nav>
+
     </header>
 
-    <main class="auth-container">
+    <main class="auth-hero">
 
-        <h1>Create Account</h1>
-        <p>Join FindYourThings</p>
+        <!-- LEFT SIDE ILLUSTRATION -->
 
-        <form id="registerForm">
+        <div class="auth-decoration">
 
-            <input
-                type="text"
-                id="fullName"
-                placeholder="Full Name"
-                required
+            <div class="auth-orb orb-one"></div>
+            <div class="auth-orb orb-two"></div>
+
+            <div class="auth-illustration">
+
+                <div class="auth-floating item-one">🎒</div>
+                <div class="auth-floating item-two">🔑</div>
+                <div class="auth-floating item-three">🎧</div>
+                <div class="auth-floating item-four">📚</div>
+
+                <div class="auth-illustration-center">
+                    <span>🌟</span>
+                    <h2>Join Our Community!</h2>
+                    <p>
+                        Be part of a campus community
+                        that helps belongings find their way home.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="auth-side-text">
+
+                <h1>Every Lost Item Deserves a Second Chance.</h1>
+
+                <p>
+                    Create your account to report missing belongings,
+                    discover found items and connect with other students.
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- REGISTRATION FORM -->
+
+        <section class="aurora-auth-card">
+
+            <div class="auth-card-icon">✦</div>
+
+            <h1>Create Account</h1>
+
+            <p class="auth-subtitle">
+                Join the FindYourThings community
+            </p>
+
+            <form id="registerForm">
+
+                <label for="fullName">Full Name</label>
+
+                <input
+                    type="text"
+                    id="fullName"
+                    placeholder="Enter your full name"
+                    autocomplete="name"
+                    required
+                >
+
+                <label for="registerEmail">Email Address</label>
+
+                <input
+                    type="email"
+                    id="registerEmail"
+                    placeholder="Enter your email address"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="registerPassword">Password</label>
+
+                <input
+                    type="password"
+                    id="registerPassword"
+                    placeholder="Create a password"
+                    autocomplete="new-password"
+                    minlength="6"
+                    required
+                >
+
+                <button
+                    type="submit"
+                    class="aurora-submit-btn"
+                >
+                    Create Account →
+                </button>
+
+            </form>
+
+            <!-- REGISTRATION MESSAGE -->
+
+            <p id="registerMessage" class="auth-message"></p>
+
+            <!-- RESEND OTP BUTTON -->
+
+            <button
+                type="button"
+                id="resendOtpButton"
+                class="aurora-submit-btn"
+                hidden
             >
+                Resend OTP
+            </button>
 
-            <input
-                type="email"
-                id="registerEmail"
-                placeholder="Email Address"
-                required
-            >
+            <div class="auth-bottom-text">
+                Already have an account?
+                <a href="login.html">Login</a>
+            </div>
 
-            <input
-                type="password"
-                id="registerPassword"
-                placeholder="Password"
-                required
-                minlength="6"
-            >
+            <a href="index.html" class="auth-back-link">
+                ← Back to Home
+            </a>
 
-            <button type="submit">Register</button>
-
-        </form>
-
-        <button
-            type="button"
-            id="resendOtpButton"
-            hidden
-            style="margin-top: 12px; width: 100%;"
-        >
-            Resend OTP
-        </button>
-
-        <p>
-            Already have an account?
-            <a href="login.html">Login</a>
-        </p>
-
-        <p id="registerMessage"></p>
+        </section>
 
     </main>
 
     <script src="script.js"></script>
+
 </body>
 </html>

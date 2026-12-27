@@ -4,77 +4,124 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FindYourThings | My Profile</title>
+    <meta name="theme-color" content="#0b1025">
+
+    <title>My Profile | FindYourThings</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="dashboard-page">
+<body class="aurora-profile-page">
 
-    <header class="market-header">
+    <div class="profile-aurora-bg"></div>
+
+    <header class="profile-header">
         <a href="dashboard.html" class="market-logo">
             FindYour<span>Things</span>
         </a>
 
-        <div class="header-links">
-            <a href="dashboard.html">Dashboard</a>
-            <button id="logoutButton">Logout</button>
-        </div>
+        <nav>
+            <a href="dashboard.html">← Dashboard</a>
+            <button id="logoutButton" type="button">Logout</button>
+        </nav>
     </header>
 
-    <main class="dashboard-main">
+    <main class="profile-main">
 
-        <section class="browse-section">
+        <section class="profile-intro">
+            <span class="profile-eyebrow">YOUR ACCOUNT</span>
+            <h1>My Profile</h1>
+            <p>Manage your personal information and contact details.</p>
+        </section>
 
-            <div class="section-heading">
-                <div>
-                    <h2>My Profile</h2>
-                    <p>Manage your personal information.</p>
-                </div>
+        <section class="aurora-profile-card">
+
+            <div class="profile-avatar">
+                <span>👤</span>
             </div>
 
-            <div class="profile-card">
+            <div class="profile-card-heading">
+                <h2>Personal Information</h2>
+                <p>Your account details</p>
+            </div>
+
+            <form id="profileForm">
 
                 <div class="profile-field">
-                    <label>Full Name</label>
-                    <input type="text" id="fullName" readonly>
+                    <label for="fullName">Full Name</label>
+                    <input
+                        type="text"
+                        id="fullName"
+                        readonly
+                        placeholder="Loading name..."
+                    >
+                    <small>Your registered name.</small>
                 </div>
 
                 <div class="profile-field">
-                    <label>Email Address</label>
-                    <input type="email" id="email" readonly>
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        readonly
+                        placeholder="Loading email..."
+                    >
+                    <small>Your verified email address.</small>
                 </div>
 
                 <div class="profile-field">
-                    <label>Phone Number</label>
+                    <label for="phoneNumber">Phone Number</label>
                     <input
                         type="tel"
                         id="phoneNumber"
                         placeholder="Enter your phone number"
                         maxlength="20"
+                        autocomplete="tel"
                     >
                     <small>
-                        Your phone number is private. It is shared only
-                        when you explicitly agree to share it through
-                        an accepted contact request.
+                        Your phone number stays private. It is shared
+                        only when you explicitly agree through an
+                        accepted contact request.
                     </small>
                 </div>
 
-                <button id="saveProfileButton">
+                <button
+                    type="submit"
+                    id="saveProfileButton"
+                    class="profile-save-button"
+                >
                     Save Changes
                 </button>
 
-                <p id="profileMessage"></p>
+                <p
+                    id="profileMessage"
+                    class="profile-message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
 
-            </div>
+            </form>
 
         </section>
 
+        <div class="profile-security-note">
+            <span>🔒</span>
+            <p>
+                Your personal information is protected.
+                You control whether your contact details are shared.
+            </p>
+        </div>
+
     </main>
+
+    <footer class="profile-footer">
+        FindYourThings · Helping campus belongings find their way home.
+    </footer>
 
     <script>
         const PROFILE_API_URL = "http://127.0.0.1:8000";
         const PROFILE_TOKEN = localStorage.getItem("access_token");
 
+        const profileForm = document.getElementById("profileForm");
         const profileNameField = document.getElementById("fullName");
         const profileEmailField = document.getElementById("email");
         const profilePhoneField = document.getElementById("phoneNumber");
@@ -88,6 +135,14 @@
 
         if (!PROFILE_TOKEN) {
             window.location.href = "login.html";
+        }
+
+        function showProfileMessage(message, success = false) {
+            profileMessage.textContent = message;
+            profileMessage.className =
+                success
+                    ? "profile-message success"
+                    : "profile-message error";
         }
 
         async function loadUserProfile() {
@@ -116,12 +171,13 @@
                 profilePhoneField.value = user.phone_number || "";
 
             } catch (error) {
-                profileMessage.textContent = error.message;
-                profileMessage.style.color = "red";
+                showProfileMessage(error.message);
             }
         }
 
-        profileSaveButton.addEventListener("click", async () => {
+        profileForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
             try {
                 profileSaveButton.disabled = true;
                 profileSaveButton.textContent = "Saving...";
@@ -143,12 +199,13 @@
                     throw new Error(result.detail || "Phone update failed.");
                 }
 
-                profileMessage.textContent = result.message;
-                profileMessage.style.color = "green";
+                showProfileMessage(
+                    result.message || "Phone number updated successfully!",
+                    true
+                );
 
             } catch (error) {
-                profileMessage.textContent = error.message;
-                profileMessage.style.color = "red";
+                showProfileMessage(error.message);
 
             } finally {
                 profileSaveButton.disabled = false;

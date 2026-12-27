@@ -1,9 +1,38 @@
 
 const API_URL = "http://127.0.0.1:8000";
 
-// ==================================
-// NAVIGATION
-// ==================================
+// ==========================================
+// COMMON HELPERS
+// ==========================================
+
+function getToken() {
+    return localStorage.getItem("access_token");
+}
+
+function authHeaders(token = getToken()) {
+    return {
+        Authorization: `Bearer ${token}`
+    };
+}
+
+async function getResponseData(response) {
+    try {
+        return await response.json();
+    } catch {
+        return {};
+    }
+}
+
+function showMessage(element, message, color = "red") {
+    if (!element) return;
+
+    element.textContent = message;
+    element.style.color = color;
+}
+
+// ==========================================
+// NAVIGATION AND LOGOUT
+// ==========================================
 
 function goToLogin() {
     window.location.href = "login.html";
@@ -20,31 +49,32 @@ if (logoutButton) {
     logoutButton.addEventListener("click", logout);
 }
 
-
-// ==================================
+// ==========================================
 // REGISTRATION
-// ==================================
-
-// ==================================
-// REGISTRATION
-// ==================================
+// ==========================================
 
 const registerForm = document.getElementById("registerForm");
-const resendOtpButton = document.getElementById("resendOtpButton");
 
 if (registerForm) {
-
     registerForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const fullName = document.getElementById("fullName").value.trim();
-        const email = document.getElementById("registerEmail").value.trim();
-        const password = document.getElementById("registerPassword").value;
+        const fullName = document.getElementById("fullName")?.value.trim();
+        const email = document.getElementById("registerEmail")?.value.trim();
+        const password = document.getElementById("registerPassword")?.value;
+
         const message = document.getElementById("registerMessage");
         const submitButton = registerForm.querySelector('button[type="submit"]');
+        const resendOtpButton = document.getElementById("resendOtpButton");
 
-        message.textContent = "";
-        resendOtpButton.hidden = true;
+        if (!fullName || !email || !password) {
+            showMessage(message, "Please fill in all fields.");
+            return;
+        }
+
+        if (resendOtpButton) {
+            resendOtpButton.hidden = true;
+        }
 
         submitButton.disabled = true;
         submitButton.textContent = "Creating Account...";
@@ -62,15 +92,17 @@ if (registerForm) {
                 })
             });
 
-            const data = await response.json();
+            const data = await getResponseData(response);
 
             if (!response.ok) {
                 throw new Error(data.detail || "Registration failed.");
             }
 
-            message.textContent =
-                "Account created! Redirecting to email verification...";
-            message.style.color = "green";
+            showMessage(
+                message,
+                "Account created! Redirecting to email verification...",
+                "green"
+            );
 
             setTimeout(() => {
                 window.location.href =
@@ -79,12 +111,10 @@ if (registerForm) {
             }, 1000);
 
         } catch (error) {
+            showMessage(message, error.message);
 
-            message.textContent = error.message;
-            message.style.color = "red";
-
-            // Show Resend OTP when email is already registered
             if (
+                resendOtpButton &&
                 error.message.toLowerCase().includes("email already registered")
             ) {
                 resendOtpButton.hidden = false;
@@ -98,72 +128,62 @@ if (registerForm) {
         }
     });
 
+    // Resend OTP from registration page
+    const resendOtpButton = document.getElementById("resendOtpButton");
 
-    // ==================================
-    // RESEND OTP
-    // ==================================
+    if (resendOtpButton) {
+        resendOtpButton.addEventListener("click", async function() {
+            const email = document.getElementById("registerEmail")?.value.trim();
+            const message = document.getElementById("registerMessage");
 
-    resendOtpButton.addEventListener("click", async function() {
-
-        const email = document.getElementById("registerEmail").value.trim();
-        const message = document.getElementById("registerMessage");
-
-        if (!email) {
-            message.textContent = "Please enter your registered email address.";
-            message.style.color = "red";
-            return;
-        }
-
-        resendOtpButton.disabled = true;
-        resendOtpButton.textContent = "Sending OTP...";
-
-        try {
-
-            const response = await fetch(`${API_URL}/resend-otp`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    email: email
-                })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.detail || "Unable to resend OTP.");
+            if (!email) {
+                showMessage(message, "Please enter your registered email.");
+                return;
             }
 
-            message.textContent =
-                data.message || "A new OTP has been sent to your email.";
+            resendOtpButton.disabled = true;
+            resendOtpButton.textContent = "Sending OTP...";
 
-            message.style.color = "green";
+            try {
+                const response = await fetch(`${API_URL}/resend-otp`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ email })
+                });
 
-            setTimeout(() => {
-                window.location.href =
-                    "verifyEmail.html?email=" +
-                    encodeURIComponent(email);
-            }, 1500);
+                const data = await getResponseData(response);
 
-        } catch (error) {
+                if (!response.ok) {
+                    throw new Error(data.detail || "Unable to resend OTP.");
+                }
 
-            message.textContent = error.message;
-            message.style.color = "red";
+                showMessage(
+                    message,
+                    data.message || "A new OTP has been sent.",
+                    "green"
+                );
 
-        } finally {
+                setTimeout(() => {
+                    window.location.href =
+                        "verifyEmail.html?email=" + encodeURIComponent(email);
+                }, 1200);
 
-            resendOtpButton.disabled = false;
-            resendOtpButton.textContent = "Resend OTP";
+            } catch (error) {
+                showMessage(message, error.message);
 
-        }
-    });
+            } finally {
+                resendOtpButton.disabled = false;
+                resendOtpButton.textContent = "Resend OTP";
+            }
+        });
+    }
 }
 
-
-// ==================================
+// ==========================================
 // LOGIN
-// ==================================
+// ==========================================
 
 const loginForm = document.getElementById("loginForm");
 
@@ -171,9 +191,19 @@ if (loginForm) {
     loginForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const email = document.getElementById("loginEmail").value;
-        const password = document.getElementById("loginPassword").value;
+        const email = document.getElementById("loginEmail")?.value.trim();
+        const password = document.getElementById("loginPassword")?.value;
         const message = document.getElementById("loginMessage");
+
+        const submitButton = loginForm.querySelector('button[type="submit"]');
+
+        if (!email || !password) {
+            showMessage(message, "Please enter your email and password.");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Logging in...";
 
         try {
             const response = await fetch(`${API_URL}/login`, {
@@ -182,98 +212,94 @@ if (loginForm) {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    email: email,
-                    password: password
+                    email,
+                    password
                 })
             });
 
-            const data = await response.json();
+            const data = await getResponseData(response);
 
-            if (response.ok) {
-                localStorage.setItem("access_token", data.access_token);
-
-                // Open dashboard after successful login
-                window.location.href = "dashboard.html";
-
-            } else {
-                message.textContent = data.detail || "Login failed.";
-                message.style.color = "red";
+            if (!response.ok) {
+                throw new Error(data.detail || "Login failed.");
             }
 
+            localStorage.setItem("access_token", data.access_token);
+
+            showMessage(message, "Login successful!", "green");
+
+            window.location.href = "dashboard.html";
+
         } catch (error) {
-            message.textContent = "Backend connection failed!";
-            message.style.color = "red";
-            console.error(error);
+            showMessage(message, error.message);
+            console.error("Login error:", error);
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Login";
         }
     });
 }
 
-
-// ==================================
+// ==========================================
 // DASHBOARD AUTHENTICATION
-// ==================================
+// ==========================================
 
-const isDashboard = window.location.pathname.endsWith("dashboard.html");
+const isDashboard = window.location.pathname
+    .toLowerCase()
+    .endsWith("dashboard.html");
+
+let allItems = [];
+let currentFilter = "All";
+let currentUser = null;
 
 if (isDashboard) {
-    const token = localStorage.getItem("access_token");
+    const token = getToken();
 
     if (!token) {
         window.location.href = "login.html";
     } else {
         loadDashboard(token);
+        initializeDashboardFilters();
     }
 }
 
-
-// ==================================
-// LOAD PROFILE AND ITEMS
-// ==================================
+// ==========================================
+// LOAD DASHBOARD
+// ==========================================
 
 async function loadDashboard(token) {
     try {
-        // Load logged-in student's profile
         const profileResponse = await fetch(`${API_URL}/profile`, {
-            headers: {
-                "Authorization": `Bearer ${token}`
-            }
+            headers: authHeaders(token)
         });
 
         if (!profileResponse.ok) {
             throw new Error("Authentication failed. Please login again.");
         }
 
-        const profile = await profileResponse.json();
-        currentUser = profile;
-        await loadMyItems(token);
-        await loadContactRequests(token);
+        currentUser = await profileResponse.json();
 
-        document.getElementById("welcomeMessage").textContent =
-            `Welcome, ${profile.full_name}!`;
+        const welcomeMessage = document.getElementById("welcomeMessage");
+        const headerWelcome = document.getElementById("headerWelcome");
 
-        document.getElementById("headerWelcome").textContent =
-            `Hello, ${profile.full_name}`;
-
-        // Load all available lost and found reports
-        const itemsResponse = await fetch(`${API_URL}/items`, {
-            headers: {
-                "Authorization": `Bearer ${token}`
-            }
-        });
-
-        if (!itemsResponse.ok) {
-            throw new Error("Could not load item reports.");
+        if (welcomeMessage) {
+            welcomeMessage.textContent =
+                `Hello, ${currentUser.full_name}!`;
         }
-        const items = await itemsResponse.json();
 
-        displayItems(items);
+        if (headerWelcome) {
+            headerWelcome.textContent =
+                `Hello, ${currentUser.full_name}`;
+        }
 
-        // Load reports belonging to the logged-in student
-        await loadMyItems(token);
-        
+        await Promise.all([
+            loadMyItems(token),
+            loadContactRequests(token),
+            loadAllItems(token)
+        ]);
 
     } catch (error) {
-        console.error(error);
+        console.error("Dashboard loading error:", error);
 
         if (error.message.includes("Authentication failed")) {
             localStorage.removeItem("access_token");
@@ -281,144 +307,393 @@ async function loadDashboard(token) {
             return;
         }
 
-        document.getElementById("itemsContainer").innerHTML = "";
-        document.getElementById("errorMessage").textContent =
-            "Unable to load reports. Check whether your backend is running.";
-        document.getElementById("errorMessage").hidden = false;
-        document.getElementById("itemCount").textContent = "Reports unavailable";
+        const errorMessage = document.getElementById("errorMessage");
+
+        showMessage(
+            errorMessage,
+            "Unable to load reports. Check whether your backend is running."
+        );
+
+        if (errorMessage) {
+            errorMessage.hidden = false;
+        }
+
+        const itemCount = document.getElementById("itemCount");
+
+        if (itemCount) {
+            itemCount.textContent = "Reports unavailable";
+        }
     }
 }
 
+// ==========================================
+// LOAD ALL REPORTS
+// ==========================================
 
-// ==================================
-// DISPLAY ITEM CARDS
-// ==================================
+async function loadAllItems(token = getToken()) {
+    const response = await fetch(`${API_URL}/items`, {
+        headers: authHeaders(token)
+    });
 
-let allItems = [];
-let currentFilter = "All";
-let currentUser = null;
+    const data = await getResponseData(response);
+
+    if (!response.ok) {
+        throw new Error(data.detail || "Could not load item reports.");
+    }
+
+    displayItems(data);
+}
+
+// ==========================================
+// DISPLAY AND FILTER ITEMS
+// ==========================================
 
 function displayItems(items) {
     allItems = Array.isArray(items) ? items : [];
-
     applyFilters();
 }
 
+// ==========================================
+// INITIALIZE DASHBOARD FILTERS
+// ==========================================
 
-function renderItems(items) {
-    const container = document.getElementById("itemsContainer");
-    const emptyMessage = document.getElementById("emptyMessage");
-    const itemCount = document.getElementById("itemCount");
+function initializeDashboardFilters() {
+    const searchInput = document.getElementById("searchInput");
+    const searchButton = document.getElementById("searchButton");
 
-    container.innerHTML = "";
+    if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
 
-    itemCount.textContent =
-        `${items.length} report${items.length === 1 ? "" : "s"}`;
+        searchInput.addEventListener("keydown", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                applyFilters();
+            }
+        });
+    }
 
-    emptyMessage.hidden = items.length !== 0;
+    if (searchButton) {
+        searchButton.addEventListener("click", function(event) {
+            event.preventDefault();
+            applyFilters();
+        });
+    }
 
-    items.forEach(item => {
-        const type = String(item.type || "").toLowerCase();
-        const isLost = type === "lost";
+    const categoryButtons = document.querySelectorAll(
+        ".aurora-category-nav [data-filter]"
+    );
 
-        const card = document.createElement("article");
-        card.className = "item-card";
+    categoryButtons.forEach(button => {
+        button.addEventListener("click", function(event) {
+            event.preventDefault();
 
-        if (item.photo_url) {
-            const image = document.createElement("img");
-            image.src = `${API_URL}${item.photo_url}`;
-            image.alt = item.name || "Reported item";
-            image.className = "item-photo";
+            currentFilter = this.dataset.filter || "All";
 
-            image.onerror = function() {
-                image.style.display = "none";
-            };
-
-            card.appendChild(image);
-        }
-
-        const badge = document.createElement("span");
-        badge.className = `item-type ${isLost ? "lost" : "found"}`;
-        badge.textContent = isLost ? "LOST ITEM" : "FOUND ITEM";
-
-        const name = document.createElement("h3");
-        name.textContent = item.name || "Unnamed item";
-
-        const category = document.createElement("p");
-        category.textContent = `Category: ${item.category || "Not specified"}`;
-
-        const location = document.createElement("p");
-        location.textContent = `Location: ${item.location || "Not specified"}`;
-
-        const status = document.createElement("p");
-        status.textContent = `Status: ${item.status || "Active"}`;
-
-        card.append(badge, name, category, location, status);
-
-        if (
-            currentUser &&
-            Number(item.owner_id) !== Number(currentUser.id) &&
-            item.status === "Active"
-        ) {
-            const requestButton = document.createElement("button");
-
-            requestButton.textContent = "Request to Contact";
-            requestButton.className = "manage-button";
-
-            requestButton.addEventListener("click", () => {
-                sendContactRequest(item.id);
+            categoryButtons.forEach(btn => {
+                btn.classList.toggle("active", btn === this);
             });
 
-            card.appendChild(requestButton);
-        }
-
-        container.appendChild(card);
+            applyFilters();
+        });
     });
 }
 
-//===============================
-// MY REPORTS
-// ==================================
+// ==========================================
+// SEARCH AND CATEGORY FILTERS
+// ==========================================
 
-async function loadMyItems(token) {
+function applyFilters() {
+    const searchInput = document.getElementById("searchInput");
+
+    const searchText = (searchInput?.value || "")
+        .trim()
+        .toLowerCase();
+
+    const searchWords = searchText.split(/\s+/).filter(Boolean);
+
+    const filteredItems = allItems.filter(item => {
+        const itemType = String(item.type || "")
+            .trim()
+            .toLowerCase();
+
+        const matchesType =
+            currentFilter.toLowerCase() === "all" ||
+            itemType === currentFilter.toLowerCase();
+
+        const searchableText = [
+            item.name,
+            item.category,
+            item.type,
+            item.location,
+            item.description,
+            item.status,
+            item.report_date,
+            item.report_time
+        ]
+            .filter(value => value !== null && value !== undefined)
+            .join(" ")
+            .toLowerCase();
+
+        const matchesSearch = searchWords.every(word =>
+            searchableText.includes(word)
+        );
+
+        return matchesType && matchesSearch;
+    });
+
+    // Keep the normal Lost and Found sections below.
+    const browseItems = allItems.filter(item => {
+        const itemType = String(item.type || "")
+            .trim()
+            .toLowerCase();
+
+        return currentFilter.toLowerCase() === "all" ||
+            itemType === currentFilter.toLowerCase();
+    });
+
+    renderItems(browseItems);
+
+    // Show matching reports separately at the top.
+    renderSearchResults(filteredItems, searchText);
+}
+
+function renderSearchResults(items, searchText) {
+    const section =
+        document.getElementById("searchResultsSection");
+
+    const container =
+        document.getElementById("searchResultsContainer");
+
+    const count =
+        document.getElementById("searchResultCount");
+
+    const empty =
+        document.getElementById("searchResultsEmpty");
+
+    if (!section || !container) return;
+
+    container.innerHTML = "";
+
+    // Hide search results when the search box is empty.
+    if (!searchText) {
+        section.hidden = true;
+        return;
+    }
+
+    section.hidden = false;
+
+    if (count) {
+        count.textContent =
+            `${items.length} matching report${items.length === 1 ? "" : "s"}`;
+    }
+
+    if (empty) {
+        empty.hidden = items.length !== 0;
+    }
+
+    items.forEach(item => {
+        container.appendChild(createItemCard(item));
+    });
+}
+
+// ==========================================
+// CREATE ITEM CARD
+// ==========================================
+
+function createItemCard(item) {
+    const card = document.createElement("article");
+    card.className = "item-card";
+
+    if (item.photo_url) {
+        const image = document.createElement("img");
+
+        image.src = `${API_URL}${item.photo_url}`;
+        image.alt = item.name || "Reported item";
+        image.className = "item-photo";
+
+        image.onerror = function() {
+            image.style.display = "none";
+        };
+
+        card.appendChild(image);
+    }
+
+    const isLost =
+        String(item.type || "").toLowerCase() === "lost";
+
+    const badge = document.createElement("span");
+    badge.className = `item-type ${isLost ? "lost" : "found"}`;
+    badge.textContent = isLost ? "LOST ITEM" : "FOUND ITEM";
+
+    const name = document.createElement("h3");
+    name.textContent = item.name || "Unnamed item";
+
+    const category = document.createElement("p");
+    category.textContent = `Category: ${item.category || "Not specified"}`;
+
+    const location = document.createElement("p");
+    location.textContent = `Location: ${item.location || "Not specified"}`;
+
+    const description = document.createElement("p");
+    description.textContent =
+        `Description: ${item.description || "No description provided"}`;
+
+    const date = document.createElement("p");
+    date.textContent = `Date: ${item.report_date || "Not specified"}`;
+
+    const time = document.createElement("p");
+    time.textContent = `Time: ${item.report_time || "Not specified"}`;
+
+    const status = document.createElement("p");
+    status.textContent = `Status: ${item.status || "Active"}`;
+
+    card.append(
+        badge,
+        name,
+        category,
+        location,
+        description,
+        date,
+        time,
+        status
+    );
+
+    if (
+        currentUser &&
+        Number(item.owner_id) !== Number(currentUser.id) &&
+        item.status === "Active"
+    ) {
+        const requestButton = document.createElement("button");
+
+        requestButton.textContent = "Request to Contact";
+        requestButton.className = "manage-button";
+
+        requestButton.addEventListener("click", function() {
+            sendContactRequest(item.id);
+        });
+
+        card.appendChild(requestButton);
+    }
+
+    return card;
+}
+
+// ==========================================
+// RENDER LOST AND FOUND REPORTS
+// ==========================================
+
+function renderItems(items) {
+    const lostContainer =
+        document.getElementById("lostItemsContainer");
+
+    const foundContainer =
+        document.getElementById("foundItemsContainer");
+
+    const lostEmpty =
+        document.getElementById("lostEmptyMessage");
+
+    const foundEmpty =
+        document.getElementById("foundEmptyMessage");
+
+    const emptyMessage =
+        document.getElementById("emptyMessage");
+
+    const itemCount =
+        document.getElementById("itemCount");
+
+    if (!lostContainer || !foundContainer) return;
+
+    lostContainer.innerHTML = "";
+    foundContainer.innerHTML = "";
+
+    const lostItems = items.filter(item =>
+        String(item.type || "").toLowerCase() === "lost"
+    );
+
+    const foundItems = items.filter(item =>
+        String(item.type || "").toLowerCase() === "found"
+    );
+
+    if (itemCount) {
+        itemCount.textContent =
+            `${items.length} report${items.length === 1 ? "" : "s"}`;
+    }
+
+    if (lostEmpty) {
+        lostEmpty.hidden = lostItems.length !== 0;
+    }
+
+    if (foundEmpty) {
+        foundEmpty.hidden = foundItems.length !== 0;
+    }
+
+    if (emptyMessage) {
+        emptyMessage.hidden = items.length !== 0;
+    }
+
+    lostItems.forEach(item => {
+        lostContainer.appendChild(createItemCard(item));
+    });
+
+    foundItems.forEach(item => {
+        foundContainer.appendChild(createItemCard(item));
+    });
+}
+
+// ==========================================
+// MY REPORTS
+// ==========================================
+
+async function loadMyItems(token = getToken()) {
     const container = document.getElementById("myItemsContainer");
     const count = document.getElementById("myItemCount");
     const emptyMessage = document.getElementById("myEmptyMessage");
     const errorMessage = document.getElementById("myErrorMessage");
 
+    if (!container) return;
+
     try {
         const response = await fetch(`${API_URL}/my-items`, {
-            headers: {
-                "Authorization": `Bearer ${token}`
-            }
+            headers: authHeaders(token)
         });
 
+        const items = await getResponseData(response);
+
         if (!response.ok) {
-            throw new Error("Could not load your reports.");
+            throw new Error(items.detail || "Could not load your reports.");
         }
 
-        const items = await response.json();
+        if (count) {
+            count.textContent = `${items.length} report(s)`;
+        }
 
-        count.textContent = `${items.length} report(s)`;
-        emptyMessage.hidden = items.length !== 0;
-        errorMessage.hidden = true;
+        if (emptyMessage) {
+            emptyMessage.hidden = items.length !== 0;
+        }
+
+        if (errorMessage) {
+            errorMessage.hidden = true;
+        }
 
         renderMyItems(items);
 
     } catch (error) {
-        console.error(error);
+        console.error("My reports error:", error);
+
         container.innerHTML = "";
 
-        errorMessage.textContent = error.message;
-        errorMessage.hidden = false;
+        showMessage(errorMessage, error.message);
+
+        if (errorMessage) {
+            errorMessage.hidden = false;
+        }
     }
 }
 
-
-// Display reports owned by the logged-in student
-
 function renderMyItems(items) {
     const container = document.getElementById("myItemsContainer");
+
+    if (!container) return;
 
     container.innerHTML = "";
 
@@ -430,7 +705,7 @@ function renderMyItems(items) {
             const image = document.createElement("img");
 
             image.src = `${API_URL}${item.photo_url}`;
-            image.alt = item.name;
+            image.alt = item.name || "My reported item";
             image.className = "item-photo";
 
             image.onerror = function() {
@@ -442,7 +717,7 @@ function renderMyItems(items) {
 
         const badge = document.createElement("span");
         badge.className = "item-type";
-        badge.textContent = `${item.type.toUpperCase()} ITEM`;
+        badge.textContent = `${(item.type || "").toUpperCase()} ITEM`;
 
         const name = document.createElement("h3");
         name.textContent = item.name;
@@ -456,18 +731,21 @@ function renderMyItems(items) {
         const editButton = document.createElement("button");
         editButton.textContent = "Edit";
         editButton.className = "manage-button";
-        editButton.addEventListener("click", () => {
+
+        editButton.addEventListener("click", function() {
             window.location.href = `report.html?edit=${item.id}`;
         });
 
         const deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
         deleteButton.className = "manage-button delete-button";
-        deleteButton.addEventListener("click", () => {
+
+        deleteButton.addEventListener("click", function() {
             deleteMyItem(item.id);
         });
 
         const statusButton = document.createElement("button");
+
         statusButton.textContent =
             item.status === "Resolved"
                 ? "Mark as Active"
@@ -475,7 +753,7 @@ function renderMyItems(items) {
 
         statusButton.className = "manage-button";
 
-        statusButton.addEventListener("click", () => {
+        statusButton.addEventListener("click", function() {
             updateItemStatus(
                 item,
                 item.status === "Resolved" ? "Active" : "Resolved"
@@ -493,32 +771,26 @@ function renderMyItems(items) {
     });
 }
 
-
-// ==================================
+// ==========================================
 // DELETE MY REPORT
-// ==================================
+// ==========================================
 
 async function deleteMyItem(itemId) {
-
     const confirmed = confirm(
         "Are you sure you want to delete this report?"
     );
 
-    if (!confirmed) {
-        return;
-    }
+    if (!confirmed) return;
 
-    const token = localStorage.getItem("access_token");
+    const token = getToken();
 
     try {
         const response = await fetch(`${API_URL}/items/${itemId}`, {
             method: "DELETE",
-            headers: {
-                "Authorization": `Bearer ${token}`
-            }
+            headers: authHeaders(token)
         });
 
-        const data = await response.json();
+        const data = await getResponseData(response);
 
         if (!response.ok) {
             throw new Error(data.detail || "Could not delete report.");
@@ -534,23 +806,18 @@ async function deleteMyItem(itemId) {
     }
 }
 
-
-// ==================================
+// ==========================================
 // UPDATE REPORT STATUS
-// ==================================
+// ==========================================
 
 async function updateItemStatus(item, newStatus) {
-
     const confirmed = confirm(
         `Mark "${item.name}" as ${newStatus}?`
     );
 
-    if (!confirmed) {
-        return;
-    }
+    if (!confirmed) return;
 
-    const token = localStorage.getItem("access_token");
-
+    const token = getToken();
     const formData = new FormData();
 
     formData.append("name", item.name);
@@ -571,13 +838,11 @@ async function updateItemStatus(item, newStatus) {
     try {
         const response = await fetch(`${API_URL}/items/${item.id}`, {
             method: "PUT",
-            headers: {
-                "Authorization": `Bearer ${token}`
-            },
+            headers: authHeaders(token),
             body: formData
         });
 
-        const data = await response.json();
+        const data = await getResponseData(response);
 
         if (!response.ok) {
             throw new Error(data.detail || "Could not update status.");
@@ -593,14 +858,12 @@ async function updateItemStatus(item, newStatus) {
     }
 }
 
-
-// ==================================
-// REFRESH REPORTS
-// ==================================
+// ==========================================
+// REFRESH DASHBOARD REPORTS
+// ==========================================
 
 async function refreshReports() {
-
-    const token = localStorage.getItem("access_token");
+    const token = getToken();
 
     if (!token) {
         window.location.href = "login.html";
@@ -608,107 +871,26 @@ async function refreshReports() {
     }
 
     try {
-        const [allResponse, myResponse] = await Promise.all([
-            fetch(`${API_URL}/items`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
-            }),
-
-            fetch(`${API_URL}/my-items`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
-            })
+        await Promise.all([
+            loadAllItems(token),
+            loadMyItems(token),
+            loadContactRequests(token)
         ]);
 
-        if (!allResponse.ok || !myResponse.ok) {
-            throw new Error("Could not refresh reports.");
-        }
-
-        const allItemsData = await allResponse.json();
-        const myItemsData = await myResponse.json();
-
-        displayItems(allItemsData);
-
-        document.getElementById("myItemCount").textContent =
-            `${myItemsData.length} report(s)`;
-
-        document.getElementById("myEmptyMessage").hidden =
-            myItemsData.length !== 0;
-
-        renderMyItems(myItemsData);
-
     } catch (error) {
-        console.error(error);
+        console.error("Refresh error:", error);
         alert(error.message);
     }
 }
-// ==================================
-// SEARCH AND CATEGORY FILTERS
-// ==================================
 
-function applyFilters() {
-    const searchInput = document.getElementById("searchInput");
-    const searchText = searchInput.value.trim().toLowerCase();
-
-    const filteredItems = allItems.filter(item => {
-        const matchesType =
-            currentFilter === "All" ||
-            String(item.type || "").toLowerCase() === currentFilter.toLowerCase();
-
-        const searchableText = [
-            item.name,
-            item.category,
-            item.type,
-            item.location
-        ].join(" ").toLowerCase();
-
-        const matchesSearch = searchableText.includes(searchText);
-
-        return matchesType && matchesSearch;
-    });
-
-    renderItems(filteredItems);
-}
-
-const searchInput = document.getElementById("searchInput");
-const searchButton = document.getElementById("searchButton");
-
-if (searchInput) {
-    searchInput.addEventListener("input", applyFilters);
-}
-
-if (searchButton) {
-    searchButton.addEventListener("click", applyFilters);
-}
-
-const categoryButtons = document.querySelectorAll(".category-button");
-
-categoryButtons.forEach(button => {
-    button.addEventListener("click", function() {
-        categoryButtons.forEach(btn => btn.classList.remove("active"));
-
-        this.classList.add("active");
-        currentFilter = this.dataset.filter;
-
-        applyFilters();
-    });
-});
-
-
-// ==================================
-// REPORT LOST / FOUND ITEM
-// ==================================
-// ==================================
+// ==========================================
 // CREATE AND EDIT REPORTS
-// ==================================
+// ==========================================
 
 const reportForm = document.getElementById("reportForm");
 
 if (reportForm) {
-
-    const token = localStorage.getItem("access_token");
+    const token = getToken();
 
     if (!token) {
         window.location.href = "login.html";
@@ -718,7 +900,6 @@ if (reportForm) {
 }
 
 async function initializeReportForm(token) {
-
     const params = new URLSearchParams(window.location.search);
 
     const editId = params.get("edit");
@@ -732,37 +913,43 @@ async function initializeReportForm(token) {
     const photoInput = document.getElementById("itemPhoto");
     const photoContainer = document.getElementById("currentPhotoContainer");
     const photoPreview = document.getElementById("currentPhotoPreview");
-    const removePhotoCheckbox = document.getElementById("removePhoto");
+
+    const removePhotoControl = document.getElementById("removePhoto");
 
     let existingStatus = "Active";
+    let removeExistingPhoto = false;
+
+    if (!itemType || !reportHeading || !submitButton || !photoInput) {
+        console.error("One or more report form elements are missing.");
+        return;
+    }
 
     if (requestedType === "Lost" || requestedType === "Found") {
         itemType.value = requestedType;
     }
 
     function updateReportHeading() {
-        reportHeading.textContent = editId
-            ? "Edit Your Report"
-            : `Report ${itemType.value} Item`;
+        if (editId) {
+            reportHeading.textContent = "Edit Your Report";
+        } else {
+            reportHeading.textContent =
+                `Report ${itemType.value} Item`;
+        }
     }
 
     itemType.addEventListener("change", updateReportHeading);
 
-    // Load existing report when editing
+    // Load existing report while editing.
     if (editId) {
-
         reportHeading.textContent = "Loading Report...";
         submitButton.disabled = true;
 
         try {
-
             const response = await fetch(`${API_URL}/items/${editId}`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+                headers: authHeaders(token)
             });
 
-            const item = await response.json();
+            const item = await getResponseData(response);
 
             if (!response.ok) {
                 throw new Error(
@@ -770,29 +957,29 @@ async function initializeReportForm(token) {
                 );
             }
 
-            // The backend must enforce ownership on PUT.
-            // This check also prevents editing another student's report
-            // through this form.
             const profileResponse = await fetch(`${API_URL}/profile`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+                headers: authHeaders(token)
             });
+
+            const profile = await getResponseData(profileResponse);
 
             if (!profileResponse.ok) {
                 throw new Error("Please log in again.");
             }
-
-            const profile = await profileResponse.json();
 
             if (Number(item.owner_id) !== Number(profile.id)) {
                 throw new Error("You can only edit your own reports.");
             }
 
             document.getElementById("itemName").value = item.name || "";
-            document.getElementById("itemCategory").value = item.category || "";
+            document.getElementById("itemCategory").value =
+                item.category || "";
+
             itemType.value = item.type || "Lost";
-            document.getElementById("itemLocation").value = item.location || "";
+
+            document.getElementById("itemLocation").value =
+                item.location || "";
+
             document.getElementById("itemDescription").value =
                 item.description || "";
 
@@ -804,8 +991,9 @@ async function initializeReportForm(token) {
 
             existingStatus = item.status || "Active";
 
-            if (item.photo_url) {
+            if (item.photo_url && photoPreview && photoContainer) {
                 photoPreview.src = `${API_URL}${item.photo_url}`;
+                photoPreview.style.display = "block";
                 photoContainer.hidden = false;
             }
 
@@ -815,11 +1003,9 @@ async function initializeReportForm(token) {
             submitButton.disabled = false;
 
         } catch (error) {
-
             console.error("Loading report error:", error);
 
-            message.textContent = error.message;
-            message.style.color = "red";
+            showMessage(message, error.message);
 
             reportHeading.textContent = "Edit Your Report";
             submitButton.disabled = true;
@@ -830,28 +1016,65 @@ async function initializeReportForm(token) {
         updateReportHeading();
     }
 
-    // Show a preview if the student selects a replacement photo
+    // Preview selected photo.
     photoInput.addEventListener("change", function() {
-
         if (photoInput.files.length > 0) {
-            photoPreview.src = URL.createObjectURL(photoInput.files[0]);
-            photoContainer.hidden = false;
-            removePhotoCheckbox.checked = false;
+            const previewUrl = URL.createObjectURL(photoInput.files[0]);
+
+            if (photoPreview && photoContainer) {
+                photoPreview.src = previewUrl;
+                photoPreview.style.display = "block";
+                photoContainer.hidden = false;
+            }
+
+            removeExistingPhoto = false;
+
+            if (removePhotoControl?.type === "checkbox") {
+                removePhotoControl.checked = false;
+            }
         }
     });
 
-    removePhotoCheckbox.addEventListener("change", function() {
-        if (removePhotoCheckbox.checked) {
-            photoInput.value = "";
-            photoPreview.style.display = "none";
-        } else {
-            photoPreview.style.display = "block";
-        }
-    });
+    // Photo removal using a checkbox.
+    if (removePhotoControl?.type === "checkbox") {
+        removePhotoControl.addEventListener("change", function() {
+            removeExistingPhoto = removePhotoControl.checked;
 
-    // Submit either a new report or an update
+            if (photoPreview) {
+                photoPreview.style.display =
+                    removeExistingPhoto ? "none" : "block";
+            }
+
+            if (removeExistingPhoto) {
+                photoInput.value = "";
+            }
+        });
+    }
+
+    // Photo removal using a button.
+    if (
+        removePhotoControl &&
+        removePhotoControl.tagName === "BUTTON"
+    ) {
+        removePhotoControl.addEventListener("click", function() {
+            removeExistingPhoto = !removeExistingPhoto;
+
+            if (photoPreview) {
+                photoPreview.style.display =
+                    removeExistingPhoto ? "none" : "block";
+            }
+
+            if (removeExistingPhoto) {
+                photoInput.value = "";
+                removePhotoControl.textContent = "Photo will be removed";
+            } else {
+                removePhotoControl.textContent = "Remove current photo";
+            }
+        });
+    }
+
+    // Submit new report or update an existing report.
     reportForm.addEventListener("submit", async function(event) {
-
         event.preventDefault();
 
         const formData = new FormData();
@@ -878,8 +1101,11 @@ async function initializeReportForm(token) {
             document.getElementById("itemDescription").value.trim()
         );
 
-        const reportDate = document.getElementById("reportDate").value;
-        const reportTime = document.getElementById("reportTime").value;
+        const reportDate =
+            document.getElementById("reportDate").value;
+
+        const reportTime =
+            document.getElementById("reportTime").value;
 
         if (reportDate) {
             formData.append("report_date", reportDate);
@@ -898,39 +1124,36 @@ async function initializeReportForm(token) {
 
             formData.append(
                 "remove_photo",
-                removePhotoCheckbox.checked && photoInput.files.length === 0
+                String(removeExistingPhoto && photoInput.files.length === 0)
             );
         }
 
         submitButton.disabled = true;
-        submitButton.textContent = editId ? "Updating..." : "Submitting...";
-        message.textContent = "";
+        submitButton.textContent =
+            editId ? "Updating..." : "Submitting...";
+
+        showMessage(message, "");
 
         try {
-
             const url = editId
                 ? `${API_URL}/items/${editId}`
                 : `${API_URL}/items`;
 
             const response = await fetch(url, {
                 method: editId ? "PUT" : "POST",
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                },
+                headers: authHeaders(token),
                 body: formData
             });
 
-            const data = await response.json();
+            const data = await getResponseData(response);
 
             if (!response.ok) {
-
                 let errorMessage = "Unable to save report.";
 
                 if (Array.isArray(data.detail)) {
                     errorMessage = data.detail
                         .map(error => error.msg || "Invalid input")
                         .join(", ");
-
                 } else if (typeof data.detail === "string") {
                     errorMessage = data.detail;
                 }
@@ -938,41 +1161,35 @@ async function initializeReportForm(token) {
                 throw new Error(errorMessage);
             }
 
-            message.textContent = editId
-                ? "Report updated successfully!"
-                : "Report submitted successfully!";
-
-            message.style.color = "green";
+            showMessage(
+                message,
+                editId
+                    ? "Report updated successfully!"
+                    : "Report submitted successfully!",
+                "green"
+            );
 
             setTimeout(() => {
                 window.location.href = "dashboard.html";
             }, 1200);
 
         } catch (error) {
-
             console.error("Report save error:", error);
-
-            message.textContent = error.message;
-            message.style.color = "red";
+            showMessage(message, error.message);
 
         } finally {
-
             submitButton.disabled = false;
-            submitButton.textContent = editId
-                ? "Update Report"
-                : "Submit Report";
+            submitButton.textContent =
+                editId ? "Update Report" : "Submit Report";
         }
     });
 }
 
 // ==========================================
-// CONTACT REQUESTS - FINDYOURTHINGS
+// CONTACT REQUESTS
 // ==========================================
 
-// Send a contact request to an item owner
-
 async function sendContactRequest(itemId) {
-
     const message = prompt(
         "Write a message to the item owner explaining why you want to contact them:"
     );
@@ -989,14 +1206,14 @@ async function sendContactRequest(itemId) {
         return;
     }
 
-    const token = localStorage.getItem("access_token");
+    const token = getToken();
 
     try {
         const response = await fetch(`${API_URL}/contact-requests`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                ...authHeaders(token)
             },
             body: JSON.stringify({
                 item_id: itemId,
@@ -1004,7 +1221,7 @@ async function sendContactRequest(itemId) {
             })
         });
 
-        const data = await response.json();
+        const data = await getResponseData(response);
 
         if (!response.ok) {
             throw new Error(
@@ -1022,36 +1239,28 @@ async function sendContactRequest(itemId) {
     }
 }
 
-
 // ==========================================
 // LOAD SENT AND RECEIVED REQUESTS
 // ==========================================
 
-async function loadContactRequests(token) {
-
+async function loadContactRequests(token = getToken()) {
     try {
         const [sentResponse, receivedResponse] = await Promise.all([
-
             fetch(`${API_URL}/contact-requests/sent`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+                headers: authHeaders(token)
             }),
 
             fetch(`${API_URL}/contact-requests/received`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+                headers: authHeaders(token)
             })
-
         ]);
+
+        const sentRequests = await getResponseData(sentResponse);
+        const receivedRequests = await getResponseData(receivedResponse);
 
         if (!sentResponse.ok || !receivedResponse.ok) {
             throw new Error("Unable to load contact requests.");
         }
-
-        const sentRequests = await sentResponse.json();
-        const receivedRequests = await receivedResponse.json();
 
         displaySentRequests(sentRequests);
         displayReceivedRequests(receivedRequests);
@@ -1061,24 +1270,26 @@ async function loadContactRequests(token) {
     }
 }
 
-
 // ==========================================
 // DISPLAY SENT REQUESTS
 // ==========================================
 
 function displaySentRequests(requests) {
+    const container =
+        document.getElementById("sentRequestsContainer");
 
-    const container = document.getElementById("sentRequestsContainer");
-    const emptyMessage = document.getElementById("sentRequestsEmpty");
+    const emptyMessage =
+        document.getElementById("sentRequestsEmpty");
 
     if (!container) return;
 
     container.innerHTML = "";
 
-    emptyMessage.hidden = requests.length !== 0;
+    if (emptyMessage) {
+        emptyMessage.hidden = requests.length !== 0;
+    }
 
     requests.forEach(request => {
-
         const card = document.createElement("article");
         card.className = "item-card";
 
@@ -1094,9 +1305,7 @@ function displaySentRequests(requests) {
         const status = document.createElement("p");
         status.textContent = `Status: ${request.status}`;
 
-        card.append(heading, owner, message, status);
-
-        const statusText = request.status.toLowerCase();
+        const statusText = String(request.status || "").toLowerCase();
 
         if (statusText === "pending") {
             status.style.color = "#b7791f";
@@ -1106,14 +1315,15 @@ function displaySentRequests(requests) {
             status.style.color = "red";
         }
 
-        // Show approved contact details only when accepted.
+        card.append(heading, owner, message, status);
+
         if (
             request.status === "Accepted" &&
             request.shared_contact
         ) {
-
             const contactHeading = document.createElement("h4");
-            contactHeading.textContent = "Owner's Shared Contact Details";
+            contactHeading.textContent =
+                "Owner's Shared Contact Details";
 
             card.appendChild(contactHeading);
 
@@ -1121,6 +1331,7 @@ function displaySentRequests(requests) {
                 const email = document.createElement("p");
                 email.textContent =
                     `Email: ${request.shared_contact.email}`;
+
                 card.appendChild(email);
             }
 
@@ -1128,6 +1339,7 @@ function displaySentRequests(requests) {
                 const phone = document.createElement("p");
                 phone.textContent =
                     `Phone: ${request.shared_contact.phone_number}`;
+
                 card.appendChild(phone);
             }
 
@@ -1136,8 +1348,10 @@ function displaySentRequests(requests) {
                 !request.shared_contact.phone_number
             ) {
                 const privateMessage = document.createElement("p");
+
                 privateMessage.textContent =
                     "The owner accepted your request but did not share contact details.";
+
                 card.appendChild(privateMessage);
             }
         }
@@ -1146,24 +1360,26 @@ function displaySentRequests(requests) {
     });
 }
 
-
 // ==========================================
 // DISPLAY RECEIVED REQUESTS
 // ==========================================
 
 function displayReceivedRequests(requests) {
+    const container =
+        document.getElementById("receivedRequestsContainer");
 
-    const container = document.getElementById("receivedRequestsContainer");
-    const emptyMessage = document.getElementById("receivedRequestsEmpty");
+    const emptyMessage =
+        document.getElementById("receivedRequestsEmpty");
 
     if (!container) return;
 
     container.innerHTML = "";
 
-    emptyMessage.hidden = requests.length !== 0;
+    if (emptyMessage) {
+        emptyMessage.hidden = requests.length !== 0;
+    }
 
     requests.forEach(request => {
-
         const card = document.createElement("article");
         card.className = "item-card";
 
@@ -1171,7 +1387,8 @@ function displayReceivedRequests(requests) {
         heading.textContent = request.item_name;
 
         const requester = document.createElement("p");
-        requester.textContent = `Requested by: ${request.requester_name}`;
+        requester.textContent =
+            `Requested by: ${request.requester_name}`;
 
         const message = document.createElement("p");
         message.textContent = `Message: ${request.message}`;
@@ -1182,12 +1399,10 @@ function displayReceivedRequests(requests) {
         card.append(heading, requester, message, status);
 
         if (request.status === "Pending") {
-
             const emailLabel = document.createElement("label");
             const emailCheckbox = document.createElement("input");
 
             emailCheckbox.type = "checkbox";
-            emailCheckbox.checked = false;
 
             emailLabel.append(
                 emailCheckbox,
@@ -1198,7 +1413,6 @@ function displayReceivedRequests(requests) {
             const phoneCheckbox = document.createElement("input");
 
             phoneCheckbox.type = "checkbox";
-            phoneCheckbox.checked = false;
 
             phoneLabel.append(
                 phoneCheckbox,
@@ -1211,30 +1425,27 @@ function displayReceivedRequests(requests) {
             acceptButton.textContent = "Accept";
             acceptButton.className = "manage-button";
 
-            acceptButton.addEventListener("click", () => {
-
+            acceptButton.addEventListener("click", function() {
                 respondToContactRequest(
                     request.id,
                     "Accepted",
                     emailCheckbox.checked,
                     phoneCheckbox.checked
                 );
-
             });
 
             const declineButton = document.createElement("button");
             declineButton.textContent = "Decline";
-            declineButton.className = "manage-button delete-button";
+            declineButton.className =
+                "manage-button delete-button";
 
-            declineButton.addEventListener("click", () => {
-
+            declineButton.addEventListener("click", function() {
                 respondToContactRequest(
                     request.id,
                     "Declined",
                     false,
                     false
                 );
-
             });
 
             const actions = document.createElement("div");
@@ -1244,9 +1455,7 @@ function displayReceivedRequests(requests) {
             card.appendChild(actions);
 
         } else if (request.status === "Accepted") {
-
             const sharing = document.createElement("p");
-
             const shared = [];
 
             if (request.share_email) shared.push("Email");
@@ -1257,13 +1466,11 @@ function displayReceivedRequests(requests) {
                 : "You accepted without sharing contact details.";
 
             card.appendChild(sharing);
-
         }
 
         container.appendChild(card);
     });
 }
-
 
 // ==========================================
 // ACCEPT OR DECLINE CONTACT REQUEST
@@ -1275,26 +1482,22 @@ async function respondToContactRequest(
     shareEmail,
     sharePhone
 ) {
-
     if (status === "Accepted" && sharePhone) {
-    if (!currentUser.phone_number) {
-        alert(
-            "Please add your phone number in the My Profile section before accepting this request."
+        if (!currentUser || !currentUser.phone_number) {
+            alert(
+                "Please add your phone number in the My Profile section before accepting this request."
+            );
+            return;
+        }
+
+        const confirmed = confirm(
+            "You are about to share your phone number with the student who sent this request. Do you want to continue?"
         );
-        return;
-    }
 
-    const confirmed = confirm(
-        "You are about to share your phone number with the student who sent this request. Do you want to continue?"
-    );
-
-    if (!confirmed) {
-        return;
+        if (!confirmed) return;
     }
-}
 
     if (status === "Declined") {
-
         const confirmed = confirm(
             "Are you sure you want to decline this request?"
         );
@@ -1302,27 +1505,26 @@ async function respondToContactRequest(
         if (!confirmed) return;
     }
 
-    const token = localStorage.getItem("access_token");
+    const token = getToken();
 
     try {
-
         const response = await fetch(
             `${API_URL}/contact-requests/${requestId}/respond`,
             {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
+                    ...authHeaders(token)
                 },
                 body: JSON.stringify({
-                    status: status,
+                    status,
                     share_email: status === "Accepted" && shareEmail,
                     share_phone: status === "Accepted" && sharePhone
                 })
             }
         );
 
-        const data = await response.json();
+        const data = await getResponseData(response);
 
         if (!response.ok) {
             throw new Error(

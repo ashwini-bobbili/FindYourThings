@@ -1,102 +1,386 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1025">
     <title>Report an Item | FindYourThings</title>
+
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        body.report-page {
+            min-height: 100vh;
+            color: #f4f5ff;
+            background:
+                radial-gradient(ellipse at 15% 15%, rgba(36, 220, 195, .15), transparent 40%),
+                radial-gradient(ellipse at 85% 85%, rgba(145, 92, 255, .2), transparent 42%),
+                linear-gradient(135deg, #071522, #10152d 55%, #17132c);
+        }
+
+        .report-wrapper {
+            width: min(760px, 92%);
+            margin: 45px auto;
+        }
+
+        .report-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .report-logo {
+            color: #fff;
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .report-logo span {
+            color: #48e4d0;
+        }
+
+        .back-dashboard {
+            color: #55e5d2;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .report-card {
+            padding: 35px;
+            border: 1px solid rgba(255, 255, 255, .13);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .075);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 75px rgba(0, 0, 0, .3);
+        }
+
+        .report-card h1 {
+            font-size: 29px;
+            margin-bottom: 9px;
+        }
+
+        .report-subtitle {
+            color: #aeb9cc;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .report-type-display {
+            margin-bottom: 23px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(72, 228, 208, .09);
+            border: 1px solid rgba(72, 228, 208, .2);
+            color: #65ead8;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 19px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-bottom: 19px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            color: #e4e8f4;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid rgba(255, 255, 255, .15);
+            border-radius: 11px;
+            outline: none;
+            color: #fff;
+            background: rgba(255, 255, 255, .065);
+            font-size: 14px;
+            transition: .2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #48e4d0;
+            box-shadow: 0 0 0 3px rgba(72, 228, 208, .09);
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: #8793a9;
+        }
+
+        .form-group select option {
+            color: #fff;
+            background: #151a31;
+        }
+
+        .form-group textarea {
+            min-height: 115px;
+            resize: vertical;
+        }
+
+        .form-group input[type="date"],
+        .form-group input[type="time"] {
+            color-scheme: dark;
+        }
+
+        .photo-help {
+            color: #9ca9bd;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .photo-preview {
+            margin-top: 12px;
+        }
+
+        .photo-preview img {
+            display: block;
+            max-width: 180px;
+            max-height: 180px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, .2);
+        }
+
+        .remove-photo-btn {
+            margin-top: 9px;
+            padding: 7px 12px;
+            color: #ff9caa;
+            background: rgba(255, 90, 110, .1);
+            border: 1px solid rgba(255, 90, 110, .25);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .submit-report-btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            color: #071b24;
+            background: linear-gradient(100deg, #48e4d0, #78f0c7);
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .25s;
+        }
+
+        .submit-report-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(72, 228, 208, .18);
+        }
+
+        .submit-report-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #reportMessage {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 600px) {
+            .report-wrapper {
+                margin: 25px auto;
+            }
+
+            .report-card {
+                padding: 24px 18px;
+            }
+
+            .report-card h1 {
+                font-size: 24px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .form-group.full-width {
+                grid-column: auto;
+            }
+        }
+    </style>
 </head>
 
-<body class="dashboard-page">
+<body class="report-page">
 
-    <header class="market-header">
-        <a href="dashboard.html" class="market-logo">
-            FindYour<span>Things</span>
-        </a>
+    <main class="report-wrapper">
 
-        <div class="header-links">
-            <a href="dashboard.html">Dashboard</a>
-            <button id="logoutButton">Logout</button>
-        </div>
-    </header>
+        <header class="report-header">
+            <div class="report-logo">
+                FindYour<span>Things</span>
+            </div>
 
-    <main class="report-main">
-        <section class="report-form-container">
+            <a href="dashboard.html" class="back-dashboard">
+                ← Back to Dashboard
+            </a>
+        </header>
+
+        <section class="report-card">
 
             <h1 id="reportHeading">Report an Item</h1>
-            <p>Provide the details below to help the campus community.</p>
+
+            <p class="report-subtitle">
+                Share the details below to help someone in your campus
+                community find their missing belongings.
+            </p>
+
+            <div class="report-type-display" id="reportTypeDisplay">
+                Your report type will appear here.
+            </div>
 
             <form id="reportForm" enctype="multipart/form-data">
 
-                <label for="itemType">Report Type</label>
-                <select id="itemType" required>
-                    <option value="Lost">Lost Item</option>
-                    <option value="Found">Found Item</option>
-                </select>
+                <!-- Report type is automatically selected from the URL. -->
+                <input type="hidden" id="itemType" name="type">
 
-                <label for="itemName">Item Name</label>
-                <input type="text" id="itemName"
-                       placeholder="Example: Blue Water Bottle"
-                       maxlength="100" required>
+                <div class="form-grid">
 
-                <label for="itemCategory">Category</label>
-                <select id="itemCategory" required>
-                    <option value="">Select category</option>
-                    <option value="Electronics">Electronics</option>
-                    <option value="Accessories">Accessories</option>
-                    <option value="Books">Books</option>
-                    <option value="Documents">Documents</option>
-                    <option value="Clothing">Clothing</option>
-                    <option value="Other">Other</option>
-                </select>
+                    <div class="form-group full-width">
+                        <label for="itemName">Item Name *</label>
+                        <input
+                            type="text"
+                            id="itemName"
+                            name="name"
+                            placeholder="Example: Scientific Calculator"
+                            maxlength="100"
+                            required
+                        >
+                    </div>
 
-                <label for="itemLocation">Location</label>
-                <input type="text" id="itemLocation"
-                       placeholder="Example: College Library"
-                       maxlength="150" required>
+                    <div class="form-group">
+                        <label for="itemCategory">Category *</label>
 
-                <label for="itemDescription">Description (Optional)</label>
-                <textarea id="itemDescription"
-                          placeholder="Describe the item..."
-                          rows="4"></textarea>
+                        <select id="itemCategory" name="category" required>
+                            <option value="">Select category</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="ID Cards">ID Cards</option>
+                            <option value="Books">Books</option>
+                            <option value="Clothing">Clothing</option>
+                            <option value="Accessories">Accessories</option>
+                            <option value="Documents">Documents</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
 
-                <label for="reportDate">Date (Optional)</label>
-                <input type="date" id="reportDate">
+                    <div class="form-group">
+                        <label for="itemLocation">Location *</label>
+                        <input
+                            type="text"
+                            id="itemLocation"
+                            name="location"
+                            placeholder="Where was it lost/found?"
+                            maxlength="150"
+                            required
+                        >
+                    </div>
 
-                <label for="reportTime">Time (Optional)</label>
-                <input type="time" id="reportTime">
+                    <div class="form-group">
+                        <label for="reportDate">Date</label>
+                        <input
+                            type="date"
+                            id="reportDate"
+                            name="report_date"
+                        >
+                    </div>
 
-                <label for="itemPhoto">Upload Photo (Optional)</label>
-                <input type="file" id="itemPhoto" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-group">
+                        <label for="reportTime">Time</label>
+                        <input
+                            type="time"
+                            id="reportTime"
+                            name="report_time"
+                        >
+                    </div>
 
-                <div id="currentPhotoContainer" hidden>
-                    <p>Current photo:</p>
-                    <img id="currentPhotoPreview"
-                         alt="Current item photo"
-                         class="item-photo">
+                    <div class="form-group full-width">
+                        <label for="itemDescription">Description</label>
+                        <textarea
+                            id="itemDescription"
+                            name="description"
+                            placeholder="Add identifying details such as colour, brand, or other useful information..."
+                        ></textarea>
+                    </div>
 
-                    <label>
-                        <input type="checkbox" id="removePhoto">
-                        Remove current photo
-                    </label>
+                    <div class="form-group full-width">
+                        <label for="itemPhoto">Upload Item Photo (Optional)</label>
+
+                        <input
+                            type="file"
+                            id="itemPhoto"
+                            name="photo"
+                            accept="image/jpeg,image/png,image/webp"
+                        >
+
+                        <span class="photo-help">
+                            JPG, PNG or WEBP. Maximum file size: 5 MB.
+                        </span>
+
+                        <div id="currentPhotoContainer" class="photo-preview" style="display:none;">
+                            <img
+                                id="currentPhotoPreview"
+                                src=""
+                                alt="Current item photo"
+                            >
+
+                            <button
+                                type="button"
+                                id="removePhoto"
+                                class="remove-photo-btn"
+                            >
+                                Remove Photo
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
 
-                <button type="submit" id="submitReportButton">
+                <button
+                    type="submit"
+                    id="submitReportButton"
+                    class="submit-report-btn"
+                >
                     Submit Report
                 </button>
 
-                <p id="reportMessage" role="status"></p>
+                <div id="reportMessage" aria-live="polite"></div>
 
             </form>
 
-            <a href="dashboard.html" class="back-link">
-                ← Back to Dashboard
-            </a>
-
         </section>
+
     </main>
 
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 
 </body>
 </html>

@@ -4,44 +4,472 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FindYourThings</title>
+    <title>FindYourThings | Campus Lost & Found</title>
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body.home-page {
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: #f5f7ff;
+            background: #070b19;
+            overflow-x: hidden;
+        }
+
+        .aurora-background {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 15% 20%, #174e55 0%, transparent 45%),
+                radial-gradient(ellipse at 85% 15%, #38205e 0%, transparent 42%),
+                radial-gradient(ellipse at 55% 85%, #123c50 0%, transparent 48%),
+                #070b19;
+        }
+
+        .aurora-glow {
+            position: absolute;
+            width: 650px;
+            height: 650px;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.35;
+            animation: floatGlow 12s ease-in-out infinite alternate;
+        }
+
+        .glow-one {
+            background: #00d5bd;
+            top: -300px;
+            left: -150px;
+        }
+
+        .glow-two {
+            background: #8956ff;
+            right: -250px;
+            top: 100px;
+            animation-delay: 3s;
+        }
+
+        .glow-three {
+            background: #087eae;
+            bottom: -400px;
+            left: 35%;
+            animation-delay: 5s;
+        }
+
+        @keyframes floatGlow {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(80px, 60px) scale(1.2); }
+        }
+
+        .home-header {
+            width: min(1150px, 92%);
+            margin: auto;
+            padding: 26px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .home-logo {
+            color: white;
+            font-size: 25px;
+            font-weight: 800;
+            text-decoration: none;
+            letter-spacing: -1px;
+        }
+
+        .home-logo span {
+            color: #42e6d0;
+        }
+
+        .home-nav {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .home-nav a {
+            color: #e0e8f7;
+            text-decoration: none;
+            padding: 11px 19px;
+            border-radius: 30px;
+            transition: 0.25s;
+        }
+
+        .home-nav a:hover {
+            background: #ffffff18;
+        }
+
+        .home-nav .nav-register {
+            background: #35d9c5;
+            color: #07151c;
+            font-weight: 700;
+        }
+
+        .home-main {
+            width: min(1150px, 92%);
+            min-height: 76vh;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            align-items: center;
+            gap: 35px;
+            padding: 55px 0 75px;
+        }
+
+        .home-tag {
+            display: inline-block;
+            padding: 9px 15px;
+            border: 1px solid #54e7d455;
+            background: #36d9c51a;
+            color: #70f0df;
+            border-radius: 30px;
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+        }
+
+        .home-content h1 {
+            font-size: clamp(43px, 6vw, 76px);
+            line-height: 1.08;
+            letter-spacing: -3px;
+            margin-bottom: 24px;
+        }
+
+        .home-content h1 span {
+            background: linear-gradient(90deg, #55f0d9, #8d8bff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .home-content p {
+            max-width: 560px;
+            color: #b6c1d5;
+            font-size: 17px;
+            line-height: 1.8;
+            margin-bottom: 32px;
+        }
+
+        .home-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .home-button {
+            display: inline-block;
+            padding: 15px 27px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: 0.25s;
+        }
+
+        .home-button:hover {
+            transform: translateY(-4px);
+        }
+
+        .primary-home-button {
+            background: linear-gradient(100deg, #48e4ce, #81f0d9);
+            color: #07151c;
+            box-shadow: 0 10px 35px #36d9c52b;
+        }
+
+        .secondary-home-button {
+            color: white;
+            border: 1px solid #ffffff55;
+            background: #ffffff0c;
+        }
+
+        .home-note {
+            margin-top: 28px;
+            color: #8393ac;
+            font-size: 13px;
+        }
+
+        .home-visual {
+            position: relative;
+            min-height: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 900px;
+        }
+
+        .visual-orbit {
+            position: absolute;
+            width: 340px;
+            height: 340px;
+            border: 1px solid #75e9db45;
+            border-radius: 50%;
+            transform: rotateX(65deg) rotateZ(-20deg);
+            box-shadow: 0 0 50px #26d9c51a;
+        }
+
+        .visual-orbit.orbit-two {
+            width: 420px;
+            height: 420px;
+            border-color: #a28aff35;
+            transform: rotateX(65deg) rotateZ(45deg);
+        }
+
+        .visual-card {
+            width: 265px;
+            height: 300px;
+            border-radius: 28px;
+            border: 1px solid #ffffff35;
+            background: linear-gradient(145deg, #ffffff20, #ffffff08);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 30px 90px #00000055;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+            transform: rotateY(-10deg) rotateX(5deg);
+        }
+
+        .visual-icon {
+            font-size: 100px;
+            filter: drop-shadow(0 15px 20px #00000055);
+            margin-bottom: 20px;
+        }
+
+        .visual-card h2 {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .visual-card p {
+            color: #b6c1d5;
+            font-size: 13px;
+        }
+
+        .floating-item {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border: 1px solid #ffffff35;
+            background: #ffffff18;
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            display: grid;
+            place-items: center;
+            font-size: 34px;
+            box-shadow: 0 15px 35px #00000035;
+            animation: floatItem 5s ease-in-out infinite;
+        }
+
+        .floating-one {
+            top: 35px;
+            right: 25px;
+        }
+
+        .floating-two {
+            bottom: 45px;
+            left: 15px;
+            animation-delay: 1s;
+        }
+
+        .floating-three {
+            bottom: 70px;
+            right: 5px;
+            animation-delay: 2s;
+        }
+
+        @keyframes floatItem {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-18px) rotate(7deg); }
+        }
+
+        .home-features {
+            width: min(1150px, 92%);
+            margin: 0 auto 75px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .feature-card {
+            padding: 25px;
+            border: 1px solid #ffffff1c;
+            background: #ffffff0b;
+            backdrop-filter: blur(12px);
+            border-radius: 18px;
+        }
+
+        .feature-card .feature-icon {
+            font-size: 27px;
+            margin-bottom: 15px;
+        }
+
+        .feature-card h3 {
+            font-size: 17px;
+            margin-bottom: 9px;
+        }
+
+        .feature-card p {
+            color: #aab7cc;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .home-footer {
+            text-align: center;
+            padding: 25px;
+            color: #77869e;
+            border-top: 1px solid #ffffff14;
+            font-size: 13px;
+        }
+
+        @media (max-width: 800px) {
+            .home-main {
+                grid-template-columns: 1fr;
+                text-align: center;
+                padding-top: 45px;
+            }
+
+            .home-content p {
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .home-actions {
+                justify-content: center;
+            }
+
+            .home-visual {
+                min-height: 370px;
+            }
+
+            .home-features {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .home-header {
+                flex-direction: column;
+                gap: 18px;
+            }
+
+            .home-content h1 {
+                letter-spacing: -1.5px;
+            }
+
+            .home-visual {
+                transform: scale(0.85);
+                margin: -20px 0;
+            }
+        }
+    </style>
 </head>
 
-<body>
+<body class="home-page">
 
-    <header>
-        <h2>FindYourThings</h2>
+    <div class="aurora-background">
+        <div class="aurora-glow glow-one"></div>
+        <div class="aurora-glow glow-two"></div>
+        <div class="aurora-glow glow-three"></div>
+    </div>
 
-        <nav>
-            <a href="index.html">Home</a>
-            <a href="#">Browse Items</a>
+    <header class="home-header">
+        <a href="index.html" class="home-logo">
+            FindYour<span>Things.</span>
+        </a>
+
+        <nav class="home-nav">
             <a href="login.html">Login</a>
-            <a href="register.html">Register</a>
+            <a href="register.html" class="nav-register">Register</a>
         </nav>
     </header>
 
     <main>
-        <section class="hero">
-            <h1>Lost Something? Find It Here.</h1>
+        <section class="home-main">
 
-            <p>
-                A campus platform to report lost items
-                and help others find their belongings.
-            </p>
+            <div class="home-content">
+                <span class="home-tag">YOUR CAMPUS. YOUR COMMUNITY.</span>
 
-            <div class="buttons">
-                <button onclick="goToLogin()">
-                    Report Lost Item
-                </button>
+                <h1>
+                    Lost something?
+                    <br>
+                    <span>Find it here.</span>
+                </h1>
 
-                <button onclick="goToLogin()">
-                    Report Found Item
-                </button>
+                <p>
+                    FindYourThings makes campus lost and found simple.
+                    Report missing belongings, discover found items,
+                    and help your college community reconnect with what matters.
+                </p>
+
+                <div class="home-actions">
+                    <a href="register.html" class="home-button primary-home-button">
+                        Get Started →
+                    </a>
+
+                    <a href="login.html" class="home-button secondary-home-button">
+                        Login to Account
+                    </a>
+                </div>
+
+                <div class="home-note">
+                    A simple and secure lost & found space for your campus.
+                </div>
             </div>
+
+            <div class="home-visual">
+                <div class="visual-orbit"></div>
+                <div class="visual-orbit orbit-two"></div>
+
+                <div class="visual-card">
+                    <div class="visual-icon">🎒</div>
+                    <h2>Find what matters.</h2>
+                    <p>Every item has a way back.</p>
+                </div>
+
+                <div class="floating-item floating-one">🔑</div>
+                <div class="floating-item floating-two">📱</div>
+                <div class="floating-item floating-three">📚</div>
+            </div>
+
+        </section>
+
+        <section class="home-features">
+
+            <article class="feature-card">
+                <div class="feature-icon">🔎</div>
+                <h3>Search Reports</h3>
+                <p>Browse lost and found reports to find items reported by your campus community.</p>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon">📢</div>
+                <h3>Report an Item</h3>
+                <p>Share details about an item you lost or found so others can identify it.</p>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon">🤝</div>
+                <h3>Connect Securely</h3>
+                <p>Send contact requests and share contact details only when the owner agrees.</p>
+            </article>
+
         </section>
     </main>
 
-    <script src="script.js"></script>
+    <footer class="home-footer">
+        © 2026 FindYourThings. Made for campus communities.
+    </footer>
+
 </body>
 </html>

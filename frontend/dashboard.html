@@ -1,92 +1,180 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#131921">
+    <meta name="theme-color" content="#0b1025">
+
     <title>FindYourThings | Dashboard</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="dashboard-page">
+<body class="dashboard-page aurora-dashboard">
 
-    <header class="market-header">
+    <!-- HEADER -->
+    <header class="aurora-dashboard-header">
+
         <a href="dashboard.html" class="market-logo">
             FindYour<span>Things</span>
         </a>
 
-        <div class="market-search">
+        <div class="dashboard-search">
             <input
                 type="text"
                 id="searchInput"
-                placeholder="Search lost or found items..."
+                placeholder="Search items, categories, locations..."
                 aria-label="Search campus reports"
             >
-            <button id="searchButton">Search</button>
+
+            <button id="searchButton" type="button">
+                <span>⌕</span> Search
+            </button>
         </div>
 
-        <div class="header-links">
+        <nav class="dashboard-nav">
+
             <span id="headerWelcome">Hello, Student</span>
+
             <a href="#browse">Browse Reports</a>
             <a href="#myReports">My Reports</a>
             <a href="profile.html">My Profile</a>
-            <button id="logoutButton">Logout</button>
-        </div>
+
+            <button id="logoutButton" type="button">
+                Logout
+            </button>
+
+        </nav>
+
     </header>
 
-    <nav class="category-nav" aria-label="Filter reports">
+    <!-- SEARCH RESULTS BELOW SEARCH BAR -->
+<section
+    id="searchResultsSection"
+    class="search-results-section"
+    hidden
+>
+    <div class="search-results-heading">
+        <h2>Search Results</h2>
+        <p id="searchResultCount">0 reports</p>
+    </div>
+
+    <div
+        id="searchResultsContainer"
+        class="search-results-grid"
+    ></div>
+
+    <p id="searchResultsEmpty" hidden>
+        No matching reports found.
+    </p>
+</section>
+    <!-- CATEGORY NAVIGATION -->
+    <nav class="aurora-category-nav" aria-label="Report filters">
+
         <button class="category-button active" data-filter="All">
             All Items
         </button>
+
         <button class="category-button" data-filter="Lost">
             Lost Items
         </button>
+
         <button class="category-button" data-filter="Found">
             Found Items
         </button>
+
     </nav>
 
-    <main class="dashboard-main">
 
-        <section class="welcome-banner">
-            <div>
-                <p class="banner-small">
-                    YOUR CAMPUS LOST & FOUND PLATFORM
-                </p>
+    <main class="aurora-dashboard-main">
 
-                <h1 id="welcomeMessage">Welcome!</h1>
+        <!-- WELCOME HERO -->
+        <section class="dashboard-hero">
+
+            <div class="dashboard-hero-glow"></div>
+
+            <div class="dashboard-hero-content">
+
+                <span class="dashboard-eyebrow">
+                    ✦ YOUR CAMPUS LOST & FOUND PLATFORM
+                </span>
+
+                <h1 id="welcomeMessage">
+                    Welcome!
+                </h1>
 
                 <p>
                     Lost something? Found something?
                     Let's help it reach its owner.
                 </p>
+
+                <div class="dashboard-hero-buttons">
+
+                    <a
+                        href="report.html?type=Lost"
+                        class="dashboard-report-btn lost-report-btn"
+                    >
+                        <span>＋</span>
+                        Report Lost Item
+                    </a>
+
+                    <a
+                        href="report.html?type=Found"
+                        class="dashboard-report-btn found-report-btn"
+                    >
+                        <span>＋</span>
+                        Report Found Item
+                    </a>
+
+                </div>
+
             </div>
 
-            <div class="banner-actions">
-                <a href="report.html?type=Lost"
-                   class="report-button lost-button">
-                    + Report Lost Item
-                </a>
+            <div class="dashboard-hero-art">
 
-                <a href="report.html?type=Found"
-                   class="report-button found-button">
-                    + Report Found Item
-                </a>
+                <div class="dashboard-art-circle"></div>
+
+                <div class="dashboard-art-item art-bag">🎒</div>
+                <div class="dashboard-art-item art-key">🔑</div>
+                <div class="dashboard-art-item art-book">📚</div>
+                <div class="dashboard-art-item art-headphone">🎧</div>
+
+                <div class="dashboard-art-center">
+                    ✨
+                </div>
+
             </div>
+
         </section>
 
-        <section class="browse-section" id="myReports">
-            <div class="section-heading">
+
+        <!-- MY REPORTS -->
+        <section class="dashboard-panel" id="myReports">
+
+            <div class="dashboard-section-heading">
+
                 <div>
+                    <span class="dashboard-section-label">
+                        YOUR ACTIVITY
+                    </span>
+
                     <h2>My Reports</h2>
+
                     <p>Manage the items you have reported.</p>
                 </div>
-                <span id="myItemCount">Loading...</span>
+
+                <span id="myItemCount" class="dashboard-count">
+                    Loading...
+                </span>
+
             </div>
 
             <div id="myItemsContainer" class="items-grid">
-                <p class="loading-message">Loading your reports...</p>
+                <p class="loading-message">
+                    Loading your reports...
+                </p>
             </div>
 
             <p id="myEmptyMessage" class="empty-message" hidden>
@@ -94,73 +182,183 @@
             </p>
 
             <p id="myErrorMessage" class="error-message" hidden></p>
+
         </section>
 
-        <section class="browse-section" id="sentRequests">
-            <div class="section-heading">
+
+        <!-- SENT REQUESTS -->
+        <section class="dashboard-panel" id="sentRequests">
+
+            <div class="dashboard-section-heading">
+
                 <div>
+                    <span class="dashboard-section-label">
+                        YOUR CONNECTIONS
+                    </span>
+
                     <h2>Sent Requests</h2>
+
                     <p>Track the requests you have sent to other students.</p>
                 </div>
+
             </div>
 
             <div id="sentRequestsContainer" class="items-grid">
-                <p class="loading-message">Loading sent requests...</p>
+                <p class="loading-message">
+                    Loading sent requests...
+                </p>
             </div>
 
             <p id="sentRequestsEmpty" class="empty-message" hidden>
                 You haven't sent any contact requests.
             </p>
+
         </section>
 
-        <section class="browse-section" id="receivedRequests">
-            <div class="section-heading">
+
+        <!-- RECEIVED REQUESTS -->
+        <section class="dashboard-panel" id="receivedRequests">
+
+            <div class="dashboard-section-heading">
+
                 <div>
+                    <span class="dashboard-section-label">
+                        COMMUNITY
+                    </span>
+
                     <h2>Received Requests</h2>
+
                     <p>Manage requests from other students.</p>
                 </div>
+
             </div>
 
             <div id="receivedRequestsContainer" class="items-grid">
-                <p class="loading-message">Loading received requests...</p>
+                <p class="loading-message">
+                    Loading received requests...
+                </p>
             </div>
 
             <p id="receivedRequestsEmpty" class="empty-message" hidden>
                 You haven't received any contact requests.
             </p>
+
         </section>
 
-        <section class="browse-section" id="browse">
-            <div class="section-heading">
+
+        <!-- BROWSE REPORTS -->
+        <section class="dashboard-panel browse-panel" id="browse">
+
+            <div class="dashboard-section-heading">
+
                 <div>
-                    <h2>Explore Campus Reports</h2>
-                    <p>Browse the latest lost and found items.</p>
+                    <span class="dashboard-section-label">
+                        EXPLORE YOUR CAMPUS
+                    </span>
+
+                    <h2>Browse Reports</h2>
+
+                    <p>Find belongings reported by students.</p>
                 </div>
-                <span id="itemCount">Loading reports...</span>
+
+                <span id="itemCount" class="dashboard-count">
+                    Loading reports...
+                </span>
+
             </div>
 
-            <div id="itemsContainer" class="items-grid">
-                <p class="loading-message">
-                    Loading available reports...
+           
+
+            <!-- LOST REPORTS -->
+            <div class="report-category-section">
+
+                <div class="report-category-heading lost-heading">
+
+                    <div class="report-category-icon">
+                        🔍
+                    </div>
+
+                    <div>
+                        <h3>Lost Items</h3>
+                        <p>Items students are looking for.</p>
+                    </div>
+
+                </div>
+
+                <div id="lostItemsContainer" class="items-grid">
+
+                    <p class="loading-message">
+                        Loading lost reports...
+                    </p>
+
+                </div>
+
+                <p id="lostEmptyMessage" class="empty-message" hidden>
+                    No lost-item reports available.
                 </p>
+
             </div>
+
+
+            <!-- FOUND REPORTS -->
+            <div class="report-category-section">
+
+                <div class="report-category-heading found-heading">
+
+                    <div class="report-category-icon">
+                        🎁
+                    </div>
+
+                    <div>
+                        <h3>Found Items</h3>
+                        <p>Items students have found.</p>
+                    </div>
+
+                </div>
+
+                <div id="foundItemsContainer" class="items-grid">
+
+                    <p class="loading-message">
+                        Loading found reports...
+                    </p>
+
+                </div>
+
+                <p id="foundEmptyMessage" class="empty-message" hidden>
+                    No found-item reports available.
+                </p>
+
+            </div>
+
 
             <p id="emptyMessage" class="empty-message" hidden>
                 No matching reports found.
             </p>
 
             <p id="errorMessage" class="error-message" hidden></p>
+
+
+            <!-- COMPATIBILITY CONTAINER -->
+            <div id="itemsContainer" hidden></div>
+
         </section>
 
     </main>
 
+
+    <!-- FOOTER -->
     <footer class="dashboard-footer">
+
         <p>
-            FindYourThings — Helping campus belongings find their way home.
+            ✦ FindYourThings — Helping campus belongings
+            find their way home.
         </p>
+
     </footer>
+
 
     <script src="script.js"></script>
 
 </body>
+
 </html>
