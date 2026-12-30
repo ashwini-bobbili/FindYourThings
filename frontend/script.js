@@ -1545,3 +1545,195 @@ async function respondToContactRequest(
         console.error(error);
     }
 }
+
+
+// ==========================================
+// FORGOT PASSWORD
+// ==========================================
+
+const forgotPasswordForm =
+    document.getElementById("forgotPasswordForm");
+
+if (forgotPasswordForm) {
+    forgotPasswordForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const email =
+            document.getElementById("forgotEmail").value.trim();
+
+        const message =
+            document.getElementById("forgotPasswordMessage");
+
+        const submitButton =
+            forgotPasswordForm.querySelector('button[type="submit"]');
+
+        if (!email) {
+            showMessage(message, "Please enter your email address.");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending OTP...";
+
+        try {
+            const response = await fetch(`${API_URL}/forgot-password`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email })
+            });
+
+            const data = await getResponseData(response);
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Unable to process your request."
+                );
+            }
+
+            showMessage(
+                message,
+                data.message ||
+                "If an account exists for this email, a password reset OTP has been sent.",
+                "green"
+            );
+
+            setTimeout(() => {
+                window.location.href =
+                    "resetPassword.html?email=" +
+                    encodeURIComponent(email);
+            }, 1500);
+
+        } catch (error) {
+            showMessage(message, error.message);
+            console.error("Forgot password error:", error);
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Send OTP →";
+        }
+    });
+}
+
+
+
+// ==========================================
+// RESET PASSWORD
+// ==========================================
+
+const resetPasswordForm =
+    document.getElementById("resetPasswordForm");
+
+if (resetPasswordForm) {
+
+    const emailInput = document.getElementById("resetEmail");
+
+    const otpInput = document.getElementById("resetOTP");
+
+    const newPasswordInput =
+        document.getElementById("newPassword");
+
+    const confirmPasswordInput =
+        document.getElementById("confirmNewPassword");
+
+    const message =
+        document.getElementById("resetPasswordMessage");
+
+    const submitButton =
+        resetPasswordForm.querySelector('button[type="submit"]');
+
+    // Get email from URL and fill the email field
+    const urlParams = new URLSearchParams(window.location.search);
+
+    const emailFromURL = urlParams.get("email");
+
+    if (emailFromURL) {
+        emailInput.value = emailFromURL;
+    }
+
+    resetPasswordForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const email = emailInput.value.trim();
+        const otp = otpInput.value.trim();
+        const newPassword = newPasswordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
+
+        // Check OTP
+        if (!/^\d{6}$/.test(otp)) {
+            showMessage(message, "Please enter a valid 6-digit OTP.");
+            return;
+        }
+
+        // Check password length
+        if (newPassword.length < 8) {
+            showMessage(
+                message,
+                "Password must contain at least 8 characters."
+            );
+            return;
+        }
+
+        // Check whether passwords match
+        if (newPassword !== confirmPassword) {
+            showMessage(message, "Passwords do not match.");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Resetting Password...";
+
+        try {
+
+            const response = await fetch(`${API_URL}/reset-password`, {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    email: email,
+                    otp: otp,
+                    new_password: newPassword
+                })
+            });
+
+            const data = await getResponseData(response);
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Password reset failed."
+                );
+            }
+
+            showMessage(
+                message,
+                data.message || "Password reset successfully!",
+                "green"
+            );
+
+            resetPasswordForm.reset();
+
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 1800);
+
+        } catch (error) {
+
+            showMessage(message, error.message);
+
+            console.error("Reset password error:", error);
+
+        } finally {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "Reset Password →";
+
+        }
+
+    });
+}
+

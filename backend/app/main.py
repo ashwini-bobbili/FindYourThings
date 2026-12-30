@@ -218,6 +218,7 @@ FindYourThings Team
     </html>
     """
 
+
     message.add_alternative(
         html_content,
         subtype="html"
@@ -232,6 +233,46 @@ FindYourThings Team
         password=EMAIL_APP_PASSWORD.replace(" ", "")
     )
 
+
+# ==========================================
+# PASSWORD RESET EMAIL FUNCTION
+# ==========================================
+
+async def send_password_reset_email(receiver_email: str, otp: str):
+
+    message = EmailMessage()
+
+    message["Subject"] = "Reset Your FindYourThings Password"
+    message["From"] = formataddr(
+        ("FindYourThings", EMAIL_ADDRESS)
+    )
+    message["To"] = receiver_email
+
+    message.set_content(f"""
+Hello!
+
+We received a request to reset your FindYourThings password.
+
+Your password reset OTP is: {otp}
+
+This OTP is valid for 5 minutes.
+
+Do not share this code with anyone.
+
+If you did not request a password reset, you can ignore this email.
+
+Thank you,
+FindYourThings Team
+""")
+
+    await aiosmtplib.send(
+        message,
+        hostname="smtp.gmail.com",
+        port=587,
+        start_tls=True,
+        username=EMAIL_ADDRESS,
+        password=EMAIL_APP_PASSWORD.replace(" ", "")
+    )
 
 # ==========================================
 # PYDANTIC MODELS
@@ -255,6 +296,15 @@ class VerifyOTP(BaseModel):
 
 class ResendOTP(BaseModel):
     email: EmailStr
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    otp: str
+    new_password: str
 
 
 class ContactRequestCreate(BaseModel):
@@ -1250,4 +1300,162 @@ def login_user(
         "token_type": "bearer",
         "user_id": existing_user.id,
         "full_name": existing_user.full_name
+    }
+
+
+# ==========================================
+# FORGOT PASSWORD
+# ==========================================
+
+@app.post("/forgot-password")
+async def forgot_password(
+    data: ForgotPasswordRequest,
+    db: Session = Depends(get_db)
+):
+
+    email = str(data.email).strip().lower()
+
+    user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    # Same response whether the account exists or not.
+    # This prevents exposing registered email addresses.
+    generic_message = (
+        "If an eligible account exists, a password reset OTP "
+        "will be sent to its registered email."
+    )
+
+    if user is None or not user.is_verified:
+        return {"message": generic_message}
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    # Check resend cooldown
+    if user.reset_otp_last_sent_at:
+
+        elapsed = (
+            now - user.reset_otp_last_sent_at
+        ).total_seconds()
+
+        if elapsed < OTP_RESEND_COOLDOWN_SECONDS:
+            raise HTTPException(
+                status_code=429,
+                detail="Please wait before requesting another OTP."
+            )
+
+    # Generate a six-digit OTP
+    otp = str(secrets.randbelow(900000) + 100000)
+
+    user.reset_otp_hash = password_hash.hash(otp)
+
+    user.reset_otp_expiry = (
+        now + timedelta(minutes=OTP_EXPIRY_MINUTES)
+    )
+
+    user.reset_otp_attempts = 0
+    user.reset_otp_last_sent_at = now
+
+    db.commit()
+
+    try:
+        await send_password_reset_email(email, otp)
+
+    except Exception:
+        # Invalidate the OTP if email delivery fails.
+        user.reset_otp_hash = None
+        user.reset_otp_expiry = None
+        user.reset_otp_attempts = 0
+
+        db.commit()
+
+        raise HTTPException(
+            status_code=503,
+            detail="Email delivery failed. Please try again later."
+        )
+
+    return {"message": generic_message}
+
+# ==========================================
+# RESET PASSWORD
+# ==========================================
+
+@app.post("/reset-password")
+def reset_password(
+    data: ResetPasswordRequest,
+    db: Session = Depends(get_db)
+):
+
+    email = str(data.email).strip().lower()
+
+    user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    if user is None or not user.is_verified:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid password reset request."
+        )
+
+    # Validate new password
+    if len(data.new_password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must contain at least 8 characters."
+        )
+
+    # Check OTP attempt limit
+    if user.reset_otp_attempts >= OTP_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many attempts. Request a new OTP."
+        )
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    # Check OTP expiry
+    if (
+        user.reset_otp_expiry is None
+        or now >= user.reset_otp_expiry
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="OTP expired. Please request a new OTP."
+        )
+
+    # Count this verification attempt
+    user.reset_otp_attempts += 1
+
+    # Verify OTP
+    if (
+        not user.reset_otp_hash
+        or not password_hash.verify(
+            data.otp,
+            user.reset_otp_hash
+        )
+    ):
+
+        db.commit()
+
+        raise HTTPException(
+            status_code=400,
+            detail="Incorrect OTP."
+        )
+
+    # Update password using Argon2 hashing
+    user.hashed_password = password_hash.hash(
+        data.new_password
+    )
+
+    # Clear reset OTP after successful password update
+    user.reset_otp_hash = None
+    user.reset_otp_expiry = None
+    user.reset_otp_attempts = 0
+    user.reset_otp_last_sent_at = None
+
+    db.commit()
+
+    return {
+        "message": "Password reset successfully! You can now log in."
     }

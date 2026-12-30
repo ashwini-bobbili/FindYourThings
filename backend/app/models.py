@@ -7,6 +7,7 @@ from sqlalchemy.orm import relationship
 
 from app.database import Base
 
+
 class ItemRecord(Base):
     __tablename__ = "items"
 
@@ -33,6 +34,7 @@ class ItemRecord(Base):
         cascade="all, delete-orphan"
     )
 
+
 class User(Base):
     __tablename__ = "users"
 
@@ -51,42 +53,45 @@ class User(Base):
     otp_attempts = Column(Integer, nullable=False, default=0)
     last_otp_sent_at = Column(DateTime, nullable=True)
 
+    # Password reset OTP fields
+    reset_otp_hash = Column(String(255), nullable=True)
+    reset_otp_expiry = Column(DateTime, nullable=True)
+    reset_otp_attempts = Column(Integer, nullable=False, default=0)
+    reset_otp_last_sent_at = Column(DateTime, nullable=True)
+
+    # Relationships
     items = relationship("ItemRecord", back_populates="owner")
 
-    # Requests sent by this student
     sent_contact_requests = relationship(
         "ContactRequest",
         foreign_keys="ContactRequest.requester_id",
         back_populates="requester"
     )
 
-    # Requests received by this student
     received_contact_requests = relationship(
         "ContactRequest",
         foreign_keys="ContactRequest.owner_id",
         back_populates="owner"
     )
 
+
 class ContactRequest(Base):
     __tablename__ = "contact_requests"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
 
-    # Item related to this request
     item_id = Column(
         Integer,
         ForeignKey("items.id"),
         nullable=False
     )
 
-    # Student who sends the request
     requester_id = Column(
         Integer,
         ForeignKey("users.id"),
         nullable=False
     )
 
-    # Student who owns the item
     owner_id = Column(
         Integer,
         ForeignKey("users.id"),
@@ -95,14 +100,12 @@ class ContactRequest(Base):
 
     message = Column(Text, nullable=False)
 
-    # Pending, Accepted or Declined
     status = Column(
         String(20),
         nullable=False,
         default="Pending"
     )
 
-    # Contact details approved by the owner
     share_email = Column(Boolean, nullable=False, default=False)
     share_phone = Column(Boolean, nullable=False, default=False)
 
@@ -112,7 +115,6 @@ class ContactRequest(Base):
         server_default=func.now()
     )
 
-    # Relationships
     item = relationship(
         "ItemRecord",
         back_populates="contact_requests"
